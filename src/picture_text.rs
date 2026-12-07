@@ -230,7 +230,7 @@ mod tests {
         };
         let still = engine.still_at(&name, from + 2500).unwrap().expect("a still");
         check("still", &still, None, text);
-        let (pre, _) = engine.preview_at(&name, from + 2500, 160).unwrap().expect("a preview");
+        let (pre, _) = engine.preview_at(&name, from + 2500, 160, false).unwrap().expect("a preview");
         check("preview", &pre, None, false);
         let strip = engine.filmstrip(&name, from, 2000, 2, 160).unwrap().expect("a filmstrip");
         // (The first cell, the 4:3 picture in the middle of a 16:9 cell.)

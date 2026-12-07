@@ -924,29 +924,38 @@ fn whole_jpegs(b: &[u8]) -> (Vec<&[u8]>, usize) {
 
 /// Widest preview `/api/preview` makes.
 pub const MAX_PREVIEW_WIDTH: u32 = 640;
+/// The widest a scaled picture may be asked for with `main` (the one-camera
+/// view asks for the size recorded: `width` 0).
+pub const MAX_PICTURE_PREVIEW_WIDTH: u32 = 1920;
 
-/// A small picture for hovering or dragging along a timeline: the keyframe
-/// at or before `at_ms` (no decoding up to the exact moment), from the sub
-/// stream when it was recorded (much cheaper to decode), `width` wide.
-/// Returns the picture and the keyframe's time.
+/// A picture for hovering or dragging along a timeline: the keyframe at or
+/// before `at_ms` (no decoding up to the exact moment), `width` wide (0: as
+/// recorded), from the sub stream when it was recorded (much cheaper to
+/// decode) or, with `main`, from the main stream (the sharp pictures the
+/// one-camera view shows while scrubbing). Returns the picture and the
+/// keyframe's time.
 pub fn preview_jpeg(
     db: &Db,
     camera: &str,
     at_ms: i64,
     width: u32,
+    main: bool,
     resolve: impl Fn(&SegmentRow) -> PathBuf,
 ) -> anyhow::Result<Option<(Vec<u8>, i64)>> {
     use std::sync::{Mutex, OnceLock};
-    type Entry = ((String, i64, u32), Vec<u8>);
+    type Entry = ((String, i64, u32, bool), Vec<u8>);
     static CACHE: OnceLock<Mutex<std::collections::VecDeque<Entry>>> = OnceLock::new();
     const CACHE_LEN: usize = 400;
+    // (Full-size pictures are large: keep about this much of them, oldest
+    // first, so scrubbing back and forth does not make each one afresh.)
+    const CACHE_BYTES: usize = 24 * 1024 * 1024;
     static PREVIEWS: Gate = Gate::new(3);
-    let width = width.clamp(64, MAX_PREVIEW_WIDTH);
+    let width = if width == 0 { 0 } else { width.clamp(64, if main { MAX_PICTURE_PREVIEW_WIDTH } else { MAX_PREVIEW_WIDTH }) };
     let at_ms = at_ms.clamp(0, Utc::now().timestamp_millis());
     let cam = slug(camera);
-    let segs = sources_q(db, &cam, at_ms, at_ms + 1000, true, resolve)?;
+    let segs = sources_q(db, &cam, at_ms, at_ms + 1000, !main, resolve)?;
     let Some(clip) = VirtualClip::plan_trick(&segs, at_ms, at_ms + 1000, 1, 100)? else { return Ok(None) };
-    let key = (cam, clip.start_ms, width);
+    let key = (cam, clip.start_ms, width, main);
     let cache = CACHE.get_or_init(Default::default);
     if let Some((_, jpeg)) = cache.lock().unwrap().iter().find(|(k, _)| *k == key) {
         return Ok(Some((jpeg.clone(), clip.start_ms)));
@@ -954,10 +963,12 @@ pub fn preview_jpeg(
     let start = clip.start_ms;
     // Each one is an ffmpeg run: a few at a time.
     let Some(_slot) = PREVIEWS.enter(std::time::Duration::from_secs(5)) else { anyhow::bail!("busy") };
-    let jpeg = extract_jpeg(clip, 0.0, Some(width), "")?;
+    let jpeg = extract_jpeg(clip, 0.0, (width != 0).then_some(width), "")?;
     let mut c = cache.lock().unwrap();
-    if c.len() >= CACHE_LEN {
-        c.pop_front();
+    let mut bytes: usize = c.iter().map(|(_, j)| j.len()).sum();
+    while c.len() >= CACHE_LEN || bytes + jpeg.len() > CACHE_BYTES {
+        let Some((_, old)) = c.pop_front() else { break };
+        bytes -= old.len();
     }
     c.push_back((key, jpeg.clone()));
     Ok(Some((jpeg, start)))
@@ -1269,8 +1280,8 @@ impl Engine {
         filmstrip(&self.db, camera, from_ms, step_ms, n, w, |r| self.segment_path(r))
     }
 
-    pub fn preview_at(&self, camera: &str, at_ms: i64, width: u32) -> anyhow::Result<Option<(Vec<u8>, i64)>> {
-        preview_jpeg(&self.db, camera, at_ms, width, |r| self.segment_path(r))
+    pub fn preview_at(&self, camera: &str, at_ms: i64, width: u32, main: bool) -> anyhow::Result<Option<(Vec<u8>, i64)>> {
+        preview_jpeg(&self.db, camera, at_ms, width, main, |r| self.segment_path(r))
     }
 
     /// A full-size picture of the recording at `at_ms`: the camera's text

@@ -11759,8 +11759,8 @@
 "dc24b39f"
 ],
 "help.live_timeline_l_or_the": [
-"<kbd>L</kbd>（或时间轴按钮）会把实时页面变成回放：摄像头下方的一条时间带显示录到了什么以及警报。点击某一时刻，所有可见摄像头都会从那里开始播放；也可以按住并沿时间带拖动来拖拽浏览（指针上方会显示该时刻的图片）；沿顶部拖动时间刻度、横向滚动或用两指移动时间带，滚动或捏合来缩放；<kbd>空格键</kbd> 播放和暂停，<kbd>[</kbd> <kbd>]</kbd> 调整速度（快速时每隔几秒显示一张图片），<kbd>,</kbd> <kbd>.</kbd> 跳到上一个或下一个警报，<kbd>←</kbd> <kbd>→</kbd> 步进 10 s（Shift：60 s）。把鼠标悬停在时间带上（或拖动播放头）可看到该时刻的图片。再按一次 <kbd>L</kbd> 回到实时。“跳转到”旁边的日历按钮会打开一个月历：有录像的日子会着色，有警报的日子带圆点（针对显示的摄像头）；点击某天会跳到那天的同一时刻，也可以在“跳转到”框里输入精确时间。",
-"5bd1984e"
+"<kbd>L</kbd> (or the timeline button) turns the Live page into playback: a strip under the cameras shows what was recorded and the alerts. Click a moment to play every visible camera from exactly there, or press and drag along the strip to scrub (a picture of the moment shows above the pointer); drag the time ruler along the top, scroll sideways or use two fingers to move the strip, and scroll or pinch to zoom; <kbd>Space</kbd> plays and pauses, <kbd>[</kbd> <kbd>]</kbd> change the speed (fast speeds show one picture per few seconds), <kbd>,</kbd> <kbd>.</kbd> jump to the previous or next alert, <kbd>←</kbd> <kbd>→</kbd> pause and step 10 s (Shift: 60 s when playing, one frame when paused). Hover over the strip (or drag the playhead) for a picture of that moment. Press <kbd>L</kbd> again for live. The calendar button next to Go to opens a month: days with recordings are tinted and days with alerts have a dot (for the cameras shown); click a day to go to the same time of day there, or type an exact time in the Go to field.",
+"49d14e12"
 ],
 "help.live_timeline_title": [
 "在实时页面（时间轴模式）下进行回放",
