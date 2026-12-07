@@ -5320,6 +5320,8 @@ struct PreviewQ {
     camera: Option<String>,
     at: Option<i64>,
     w: Option<u32>,
+    /// "1": the main stream's picture (full size), not the sub stream's.
+    main: Option<String>,
 }
 
 /// A picture that could not be made: "busy" is a short wait (503); other
@@ -5388,9 +5390,11 @@ async fn filmstrip(State(engine): State<Arc<Engine>>, Query(q): Query<FilmstripQ
     }
 }
 
-/// `GET /api/preview?camera=&at=<ms>&w=<px>`: a small picture of the
-/// recording at (the keyframe before) that moment, for timeline hovering.
-/// `x-preview-ms` is the keyframe's time.
+/// `GET /api/preview?camera=&at=<ms>&w=<px>[&main=1]`: a picture of the
+/// recording at (the keyframe before) that moment, for timeline hovering
+/// and the sharp pictures the one-camera view shows while scrubbing
+/// (`main=1`: the main stream, full size). `x-preview-ms` is the keyframe's
+/// time.
 async fn preview(State(engine): State<Arc<Engine>>, Query(q): Query<PreviewQ>) -> Response {
     let (Some(camera), Some(at)) = (q.camera.filter(|c| !c.is_empty()), q.at) else {
         return (StatusCode::BAD_REQUEST, "camera and at are required").into_response();
@@ -5399,8 +5403,9 @@ async fn preview(State(engine): State<Arc<Engine>>, Query(q): Query<PreviewQ>) -
         return (StatusCode::BAD_REQUEST, "bad time").into_response();
     }
     let w = q.w.unwrap_or(320);
+    let main = matches!(q.main.as_deref(), Some("1") | Some("true"));
     let cam_name = camera.clone();
-    match tokio::task::spawn_blocking(move || engine.preview_at(&camera, at, w)).await {
+    match tokio::task::spawn_blocking(move || engine.preview_at(&camera, at, w, main)).await {
         Ok(Ok(Some((jpeg, t)))) => Response::builder()
             .header(header::CONTENT_TYPE, "image/jpeg")
             // Recordings do not change: let the browser keep it.

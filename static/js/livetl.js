@@ -32,6 +32,9 @@ const S = {
   shown: [], solo: null,
   view: { from: 0, to: 0 },
   playhead: 0, playing: true, speed: 1, anchorHead: 0, anchorWall: 0, scrubbing: false,
+  // A key step (an arrow key) is a paused look at the moment: the sharp
+  // picture of it stays until the next step or play (see scrubSharp).
+  stepStill: false,
   // At the live edge: the cameras' live streams show, the playhead stays at now.
   live: false,
   // Show what the AI saw (boxes on the video); remembered per browser.
@@ -587,6 +590,9 @@ function trickFrameMs() {
 // one picture at a time, each decoded in the browser as it arrives; the
 // next is asked for at once. A slow disk means fewer pictures, never a
 // blank tile: the last one stays until the next is there (as Blue Iris).
+// (WebCodecs only exists in a secure context: on plain http on the LAN it
+// is missing, and pictures come as JPEGs of the keyframe instead, see
+// askJpeg; scrubbing stays sharp either way.)
 const PIC_OK = typeof window.VideoDecoder === 'function' && typeof window.EncodedVideoChunk === 'function';
 // Fast backwards: only as single pictures (made by the browser).
 const FAST_REVERSE = [-128, -64, -16];
@@ -602,11 +608,13 @@ function picState(p) {
   cv.className = 'tlpic'; cv.hidden = true;
   p.el.insertBefore(cv, p.msg);
   // have/wall: the picture on screen (when it was recorded); shownFor: the
-  // moment it was asked for. seq/pending: the picture being decoded.
+  // moment it was asked for; shownAt: when it was put there (wall time, for
+  // dragging: the newest picture stays while the pointer moves).
+  // seq/pending: the picture being decoded.
   // decFails: decoding failures in a row; netFails/retryAt: failed asks in
   // a row (server restarting, network) and when to try again.
   p.pic = {
-    cv, dec: null, cfg: '', busy: false, ac: null, have: null, wall: null, shownFor: null, drawn: false, lastAsk: 0, askedAt: null, lat: 250,
+    cv, dec: null, cfg: '', busy: false, ac: null, have: null, wall: null, shownFor: null, shownAt: 0, drawn: false, lastAsk: 0, askedAt: null, lat: 250,
     decFails: 0, netFails: 0, retryAt: 0, none: false, seq: 0, pending: null, lastT: null, lastTick: 0, lastPlaying: false, lastSpeed: 1,
   };
   return p.pic;
@@ -627,7 +635,7 @@ function stopPic(p) {
 function picJumped(pc) {
   if (pc.ac) { try { pc.ac.abort(); } catch (e) { /* ignore */ } }
   pc.ac = null; pc.busy = false; pc.pending = null;
-  pc.have = null; pc.shownFor = null; pc.askedAt = null; pc.lastAsk = 0;
+  pc.have = null; pc.shownFor = null; pc.shownAt = 0; pc.askedAt = null; pc.lastAsk = 0;
 }
 
 // Pause between asks per tile: one camera as fast as pictures come; in a
@@ -646,6 +654,10 @@ async function askPic(p, at, scrub = false) {
   pc.busy = true; pc.lastAsk = Date.now(); pc.askedAt = at; pc.fromScrub = scrub;
   const ac = pc.ac = new AbortController();
   const t0 = performance.now();
+  // No WebCodecs (the page is not a secure context: plain http on the LAN,
+  // where the browser does not offer it): the picture comes as a JPEG
+  // instead. See askJpeg.
+  if (!PIC_OK) return askJpeg(p, pc, at, ac, t0);
   const low = dataSaver() || (S.solo === null && [...players].filter(x => !x.cam.remote).length > 1);
   const url = '/api/playback/picture?camera=' + enc(p.cam.name) + '&at=' + Math.floor(at) + (low ? '&quality=low' : '') + (pc.have !== null ? '&have=' + pc.have : '') + '&quiet=1';
   // A failed ask (the server restarting after an update, the network gone):
@@ -658,7 +670,7 @@ async function askPic(p, at, scrub = false) {
     if (r.status === 401) { bus.emit('unauth'); later(); return; }
     // 204: the picture on screen is still the right one.
     if (r.status === 204 && r.headers.get('x-none') === '1') { pc.none = true; pc.netFails = 0; return; }
-    if (r.status === 204) { pc.none = false; pc.netFails = 0; if (pc.drawn && pc.have !== null) pc.shownFor = at; return; }
+    if (r.status === 204) { pc.none = false; pc.netFails = 0; if (pc.drawn && pc.have !== null) { pc.shownFor = at; pc.shownAt = performance.now(); } return; }
     if (r.status === 404) { pc.none = true; pc.netFails = 0; return; }
     if (!r.ok) { later(); return; }
     const wall = parseInt(r.headers.get('x-pic-ms'), 10);
@@ -702,7 +714,7 @@ async function askPic(p, at, scrub = false) {
             g.drawImage(pic, 0, 0, cv.width, cv.height);
             if (fixed) fixed.close();
             pc.drawn = true; pc.pending = null;
-            pc.have = want.wall; pc.wall = want.wall; pc.shownFor = want.at;
+            pc.have = want.wall; pc.wall = want.wall; pc.shownFor = want.at; pc.shownAt = performance.now();
           }
           frame.close();
         },
@@ -741,6 +753,54 @@ async function askPic(p, at, scrub = false) {
   }
 }
 
+// The picture as a JPEG (no WebCodecs: see askPic): the keyframe at the
+// moment, full size from the main stream, drawn on the canvas. A keyframe is
+// there at once (nothing is decoded up to the exact moment), and the picture
+// already up stays while the next comes: the tile stays sharp and only
+// trails the pointer by about as long as one picture takes.
+async function askJpeg(p, pc, at, ac, t0) {
+  // Data saver: the small picture from the sub stream (as the hover preview);
+  // otherwise the main stream's keyframe, as recorded.
+  const low = dataSaver();
+  const url = '/api/preview?camera=' + enc(p.cam.name) + '&at=' + Math.floor(at) +
+    '&w=' + (low ? 640 : 0) + (low ? '' : '&main=1');
+  // A failed ask (the server restarting after an update, the network gone):
+  // try again after 1 s, then 2, 4, up to 8 s.
+  const later = () => { pc.netFails++; pc.retryAt = Date.now() + Math.min(8000, 1000 * 2 ** (pc.netFails - 1)); };
+  try {
+    const r = await fetch(url, { credentials: 'same-origin', signal: ac.signal });
+    if (p.pic !== pc || pc.ac !== ac) return;
+    if (r.status === 401) { bus.emit('unauth'); later(); return; }
+    if (r.status === 404) { pc.none = true; pc.netFails = 0; return; }
+    if (!r.ok) { later(); return; }
+    const blob = await r.blob();
+    if (p.pic !== pc || pc.ac !== ac) return;
+    const pic = await createImageBitmap(blob);
+    if (p.pic !== pc || pc.ac !== ac) { pic.close(); return; }
+    const cv = pc.cv;
+    if (cv.width !== pic.width || cv.height !== pic.height) { cv.width = pic.width; cv.height = pic.height; }
+    cv.getContext('2d').drawImage(pic, 0, 0);
+    pic.close();
+    // (A preview is the keyframe before the moment: it says which one.)
+    const key = parseInt(r.headers.get('x-preview-ms') || '', 10);
+    pc.drawn = true; pc.have = null; pc.wall = at;
+    pc.shownFor = Number.isFinite(key) ? key : at;
+    pc.shownAt = performance.now();
+    pc.none = false; pc.netFails = 0; pc.decFails = 0;
+  } catch (e) {
+    if (p.pic !== pc || ac.signal.aborted) return;
+    later();
+  } finally {
+    if (p.pic === pc && pc.ac === ac) {
+      pc.ac = null;
+      pc.busy = false;
+      // How far behind the playhead a picture arrives (asked that far ahead).
+      pc.lat = Math.min(3000, 0.7 * pc.lat + 0.3 * (performance.now() - t0));
+    }
+    if (p.pic === pc) tickPlayer(p);
+  }
+}
+
 function tickPic(p) {
   for (const s of p.slots) { if (s.ready || s.loading) resetSlot(s); s.v.hidden = true; }
   p.shownIdx = -1;
@@ -762,15 +822,18 @@ function tickPic(p) {
   const at = playing ? ts + S.speed * pc.lat : ts;
   const rec = recorded(p.cam.name, at);
   // (While dragging the strip: only once the pointer rests, as on other
-  // tiles; asked on every move, each picture came too late for its moment.)
-  const resting = !S.scrubbing || performance.now() - (S.scrubMoved || 0) >= SCRUB_REST_MS;
-  if (resting && !pc.busy && rec && now >= pc.retryAt && now - pc.lastAsk >= (playing ? keyGap(p) : 0) && (playing || pc.askedAt !== at)) askPic(p, at);
+  // tiles; one camera on screen asks as it moves too, one picture at a time,
+  // so the enlarged tile stays sharp.)
+  const resting = !S.scrubbing || sharpDrag() || performance.now() - (S.scrubMoved || 0) >= SCRUB_REST_MS;
+  if (resting && !pc.busy && rec && now >= pc.retryAt && now - pc.lastAsk >= (playing ? keyGap(p) : 0) && (playing || pc.askedAt !== at)) askPic(p, at, S.scrubbing);
   // The last picture stays while the next comes, and through short breaks
   // in the recording: up to about 5 s of watching from the moment it was
   // asked for (at 128x pictures come a couple of times a second).
-  // (While dragging the strip, only a picture of about that moment.)
+  // (While dragging the strip, only a picture of about that moment; on the
+  // one-camera view the picture of a recorded moment stays throughout.)
   const hold = S.scrubbing ? 1000 : 5000 * Math.max(1, Math.abs(S.speed));
-  const show = pc.drawn && pc.shownFor !== null && !pc.none && Math.abs(pc.shownFor - ts) < hold;
+  const stay = S.scrubbing && sharpDrag() && rec;
+  const show = pc.drawn && pc.shownFor !== null && !pc.none && (stay || Math.abs(pc.shownFor - ts) < hold);
   pc.cv.hidden = !show;
   if (show) { p.cv.hidden = true; p.msg.hidden = true; p.waitSince = 0; return; }
   if (liveShot(p, ts)) { p.cv.hidden = true; p.msg.hidden = true; p.waitSince = 0; return; }
@@ -784,9 +847,11 @@ function tickPic(p) {
 }
 
 // Dragging along the strip: the filmstrip picture shows each moment at once
-// (small, so blurry on a big tile); when the pointer rests a moment, a sharp
-// picture of that moment replaces it. One ask at a time per tile, paced as
-// fast pictures are; a picture already on screen is not sent again (have=).
+// (small, so blurry on a big tile); a sharp picture of that moment replaces
+// it. One camera on screen asks as the pointer moves too (so it stays sharp
+// while dragging); in a grid, once the pointer rests. One ask at a time per
+// tile, paced as fast pictures are; a picture already on screen is not sent
+// again (have=).
 const SCRUB_REST_MS = 200;
 // The video on the tile shows a frame about as near the playhead as the
 // strip's own pictures are (they are a step apart: 10 s at an hour's view),
@@ -800,25 +865,37 @@ function sharpNow(p) {
   return !!s && s.shownMs != null && Math.abs(s.shownMs - S.playhead) < sharpMs(p);
 }
 // One camera on screen: sharp pictures while the pointer moves too, one ask
-// at a time, each for where the pointer is when the last one came; a sharp
-// picture stays while it is about as near the pointer as the strip's own
-// pictures are (the strip shows only when the sharp one falls behind).
+// at a time, each for where the pointer is when the last one came. The newest
+// picture stays up while the pointer moves, even a moment behind the pointer
+// (a newer one replaces it as it comes): sharpness matters more than an exact
+// moment there. In a grid, a sharp picture stays only while it is about as
+// near the pointer as the strip's own pictures are.
 function sharpDrag() {
   // (Linked servers' tiles ask for no pictures: not counted.)
   return S.solo !== null || [...players].filter(x => !x.cam.remote).length === 1;
 }
-function scrubSharp(p, ts, rec) {
-  if (!PIC_OK || p.picFail || p.scrubFail) return false;
+function scrubSharp(p, ts, rec, all) {
+  if (p.picFail || p.scrubFail) return false;
   const moving = performance.now() - (S.scrubMoved || 0) < SCRUB_REST_MS;
   const drag = sharpDrag();
-  if (rec && (drag || !moving)) {
+  // (A key step that pauses: every tile gets its sharp picture, one ask at a
+  // time as the key repeats, the last one staying up meanwhile. Without
+  // WebCodecs a scrub picture is a JPEG of the main stream's keyframe, asked
+  // on the one-camera view only, where the tile is large and sharpness
+  // matters most; a stepped look asks for every tile, since a grid plays the
+  // sub stream.)
+  if (rec && (all || (PIC_OK ? (drag || !moving) : drag))) {
     const q = picState(p), now = Date.now();
     if (!q.busy && now >= q.retryAt && q.askedAt !== ts && now - q.lastAsk >= picGap()) askPic(p, ts, true);
   }
   const q = p.pic;
   const near = drag && moving ? sharpMs(p) : 1000;
-  // (Never in a break in the recording: the tile says so there.)
-  const show = rec && !!q && q.drawn && q.shownFor !== null && !q.none && Math.abs(q.shownFor - ts) < near;
+  // (One camera on screen: the picture of a recorded moment stays while
+  // dragging and while the pointer rests, even a moment behind it: a newer
+  // one replaces it as it comes. In a grid, only one about as near the
+  // pointer as the strip's own pictures are. A stepped look keeps it, at the
+  // nearest keyframe, until the next step or play.)
+  const show = rec && !!q && q.drawn && q.shownFor !== null && !q.none && (all || drag || Math.abs(q.shownFor - ts) < near);
   if (q) q.cv.hidden = !show;
   if (show) { p.cv.hidden = true; p.msg.hidden = true; p.waitSince = 0; }
   return show;
@@ -1170,7 +1247,7 @@ function tickVideo(p) {
     }
     const busy = cs.loading || os.loading;
     const rec = recorded(p.cam.name, ts);
-    if (S.scrubbing && scrubSharp(p, ts, rec)) {
+    if ((S.scrubbing || S.stepStill) && scrubSharp(p, ts, rec, S.stepStill)) {
       for (const s of p.slots) s.v.hidden = true;
       p.shownIdx = -1;
       return;
@@ -1231,7 +1308,12 @@ function tickVideo(p) {
   }
   p.msg.hidden = true;
   p.waitSince = 0;
-  stopPic(p);
+  // (While scrubbing the picture canvas stays: it shows the moment at full
+  // quality. Just after a scrub it stays a moment too, until the video shows
+  // the moment, rather than a flash of the small strip.)
+  const holdPic = !S.scrubbing && !S.playing && !!p.pic && p.pic.fromScrub && p.pic.drawn && p.pic.shownFor !== null && !p.pic.none &&
+    (S.stepStill || performance.now() - p.pic.shownAt < 1500) && recorded(p.cam.name, ts);
+  if (!S.scrubbing && !S.stepStill && !holdPic) stopPic(p);
   // The playing slot shows; a full-quality copy catching up behind it plays
   // invisibly (a hidden video would not decode).
   cs.v.hidden = false; cs.v.classList.remove('tlup');
@@ -1253,14 +1335,34 @@ function tickVideo(p) {
   keep(cs, true);
   if (os.up && os.ready && covers(os)) keep(os, false);
   watchHealth(p, cs, cs.v.seeking ? 0 : Math.abs(cs.v.currentTime - wantOf(cs)), cs.k > 1 ? 0.6 : 0.6 + 0.25 * Math.abs(S.speed));
-  // Scrubbing: the filmstrip shows the moment at once; the video (sharp)
-  // takes over as soon as the picture it shows is within a second or so of
-  // the pointer, while dragging too.
+  // Scrubbing: a full-quality picture of the moment while the video catches
+  // up; the video (sharp) takes over as soon as the frame it shows is at the
+  // pointer, while dragging too.
   if (!cs.v.seeking && cs.v.readyState >= 2) cs.shownMs = back ? cs.end - cs.v.currentTime * 1000 : cs.start + cs.v.currentTime * 1000 * cs.k;
   // (After letting go the video goes to the exact moment: meanwhile the strip
   // picture stays unless its frame is already within 1.5 s.)
   const sharp = cs.shownMs != null && Math.abs(cs.shownMs - ts) < (S.scrubbing ? sharpMs(p) : 1500);
-  if (!(S.scrubbing && !sharp && drawStrip(p, ts)) && !(cs.v.seeking && !p.cv.hidden && !sharp)) p.cv.hidden = true;
+  // While dragging: a full-quality picture of the moment (asked for as the
+  // pointer moves in the one-camera view) rather than the small filmstrip or
+  // the sub stream's video while the video catches up. A full-quality video
+  // frame already at the moment stays: no picture is asked for then.
+  let picShown = false;
+  if (S.scrubbing || S.stepStill) {
+    const full = !cs.sub && cs.shownMs != null && Math.abs(cs.shownMs - ts) < 1500;
+    if (!full && scrubSharp(p, ts, recorded(p.cam.name, ts), S.stepStill)) {
+      p.cv.hidden = true;
+      p.shownIdx = -1;
+      picShown = true;
+    } else if (p.pic) {
+      p.pic.cv.hidden = true;
+    }
+  } else if (holdPic) {
+    // (The main stream at the moment: the video is as sharp; else the picture
+    // stays until it is.)
+    if (sharp && !cs.sub) p.pic.cv.hidden = true;
+    else { p.pic.cv.hidden = false; p.cv.hidden = true; p.msg.hidden = true; picShown = true; }
+  }
+  if (!picShown && !(S.scrubbing && !sharp && drawStrip(p, ts)) && !(cs.v.seeking && !p.cv.hidden && !sharp)) p.cv.hidden = true;
   // Backwards: the piece before this one, early.
   if (back) {
     if (S.playing && !os.ready && !os.loading && now >= p.failUntil && ts - cs.start < 4000 * Math.abs(S.speed) && recorded(p.cam.name, cs.start - 200)) load(p, 1 - p.cur, cs.start, 'low');
@@ -1411,6 +1513,7 @@ function goLive() {
   if (S.live) return;
   S.live = true;
   S.playing = true;
+  S.stepStill = false;
   if (S.speed !== 1) S.speed = 1;
   S.playhead = Date.now();
   S.anchorHead = S.playhead; S.anchorWall = performance.now();
@@ -1688,6 +1791,7 @@ function setPlayhead(ms) {
   S.anchorHead = S.playhead; S.anchorWall = performance.now();
 }
 function setPlaying(on) {
+  if (on) S.stepStill = false;   // playing: a stepped look is over
   // Pausing live: still on the last recorded moment.
   if (!on && S.live) { leaveLive(); S.playhead = Date.now() - LIVE_EDGE_MS; }
   S.playing = on;
@@ -1717,7 +1821,14 @@ function note(text) {
 }
 
 // Jump the playhead; recenter the strip when the target is not comfortably visible.
-function seek(ms, ensure) {
+function seek(ms, ensure, still) {
+  // A stepped look (an arrow key): see scrubSharp. Any other seek ends one,
+  // and a step only looks while paused (the arrow key pauses first).
+  S.stepStill = !!still && !S.playing;
+  // A jump that is not a step: the picture of the moment before it (and one
+  // still on its way) is not this moment, so it goes. A step keeps it: as the
+  // key repeats the newest sharp picture stays up while the next is asked for.
+  if (!S.stepStill) for (const p of players) if (p.pic) { picJumped(p.pic); p.pic.cv.hidden = true; }
   // At (or past) the live line: live.
   if (ms >= Date.now() - LIVE_EDGE_MS && S.playing) { goLive(); draw(); return; }
   setPlayhead(ms);
@@ -2065,18 +2176,24 @@ function initPointer() {
   // Scrubbing: the playhead follows at once, the videos a few times a second.
   let restTimer = 0, lastStripLook = 0;
   const scrubTo = (x, force) => {
+    S.stepStill = false;
     setPlayhead(msAt(x));
     updateHead();
     previewAt(x);
     S.scrubMoved = performance.now();
     players.forEach(p => {
+      const rec = recorded(p.cam.name, S.playhead);
+      const solo = sharpDrag();
+      // One camera on screen: the sharp picture already up stays while the
+      // pointer moves (a newer one replaces it as it comes), rather than the
+      // small strip. (A picture not up was hidden on purpose: not shown again.)
+      if (solo && rec && p.pic && !p.pic.cv.hidden && p.pic.shownFor !== null && !p.pic.none) {
+        p.cv.hidden = true; p.msg.hidden = true; return;
+      }
       // The video already showing about this moment stays (sharp).
       if (!picMode(p) && sharpNow(p)) { p.cv.hidden = true; return; }
-      // A sharp picture of another moment gives way to the strip at once
-      // (one camera on screen: one about as near as the strip's pictures stays).
-      const rec = recorded(p.cam.name, S.playhead), keep = !picMode(p) && sharpDrag() && rec;
-      if (p.pic && p.pic.shownFor !== null && (!rec || Math.abs(p.pic.shownFor - S.playhead) >= (keep ? sharpMs(p) : 1000))) p.pic.cv.hidden = true;
-      else if (keep && p.pic && p.pic.drawn && !p.pic.cv.hidden) { p.cv.hidden = true; p.msg.hidden = true; return; }
+      // A sharp picture of another moment gives way to the strip at once.
+      if (p.pic && p.pic.shownFor !== null && (!rec || (!solo && Math.abs(p.pic.shownFor - S.playhead) >= 1000))) p.pic.cv.hidden = true;
       if (drawStrip(p, S.playhead)) p.msg.hidden = true;
       // Nothing to show here (a gap, no strip yet): the tile says so now.
       else if (p.shownIdx < 0 && (!p.pic || p.pic.cv.hidden) && p.msg.hidden) tickPlayer(p);
@@ -2793,6 +2910,7 @@ export async function enter(opts) {
   const now = Date.now();
   S.speed = S.speed || 1;
   S.playing = true;
+  S.stepStill = false;
   const at = opts.at ? Math.min(opts.at, now - 5000) : now - 60000;
   // At most a tenth of the view past now, as setView allows (else the first
   // drag or zoom would snap the strip back).
@@ -2841,6 +2959,7 @@ export function exit() {
   if (!S.on) return;
   S.on = false;
   SND.on = false;
+  S.stepStill = false;
   leaveLive();
   players.forEach(stopLive);
   clearInterval(tickTimer); clearInterval(pollTimer); clearTimeout(S.fetchTimer);
@@ -2961,10 +3080,14 @@ export function timelineKey(ev) {
   if (k === 'End') { jumpLive(); return true; }
   if (k === 'ArrowLeft' || k === 'ArrowRight') {
     const dir = k === 'ArrowLeft' ? -1 : 1;
+    // A step is a paused look at the moment (as a scrub): playback stops and
+    // the sharp picture of it stays until the next step or play.
     // Paused: Shift steps one frame (about 1/15 s: the video is seeked by time,
     // there is no frame counter); playing, Shift is a minute.
-    if (ev.shiftKey && !S.playing) { seek(S.playhead + dir * 67, true); return true; }
-    seek(S.playhead + dir * (ev.shiftKey ? 60000 : 10000), true);
+    const wasPlaying = S.playing;
+    if (wasPlaying) setPlaying(false);
+    if (ev.shiftKey && !wasPlaying) { seek(S.playhead + dir * 67, true, true); return true; }
+    seek(S.playhead + dir * (ev.shiftKey ? 60000 : 10000), true, true);
     return true;
   }
   if (k === '[' || k === ']') {
@@ -3052,7 +3175,7 @@ export function initLiveTimeline() {
 export function debugState() {
   return {
     playhead: S.playhead, playing: S.playing, scrubbing: S.scrubbing,
-    device: DEV, budget: G.budget, scale: G.scale,
+    device: DEV, budget: G.budget, scale: G.scale, picOk: PIC_OK,
     tiles: [...players].map(p => ({ cam: p.cam.name, tier: p.tier, pen: p.hl ? p.hl.pen : 0, why: p.hl ? p.hl.why : '', rate: p.hl ? p.hl.rate : 0, streams: CAMQ.get(p.cam.name), picFail: !!p.picFail, pic: p.pic && { wall: p.pic.wall, shown: !p.pic.cv.hidden, lat: Math.round(p.pic.lat), none: p.pic.none }, cur: p.cur, shown: p.shownIdx, failUntil: p.failUntil - Date.now(), noUpTo: p.noUpTo,
       slots: p.slots.map(s => ({ loading: s.loading, ready: s.ready, q: s.q, up: s.up, sub: s.sub, start: s.start - S.playhead, end: s.end - S.playhead, reqFrom: s.reqFrom - S.playhead, rs: s.v.readyState, seeking: s.v.seeking, paused: s.v.paused, ended: s.v.ended, ct: Math.round(s.v.currentTime * 1000), err: s.v.error && s.v.error.code })) })),
   };
