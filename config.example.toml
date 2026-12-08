@@ -273,10 +273,21 @@ post_roll = 10          # seconds of footage after the trigger
 # (Time-lapse tab; made from keyframes, the sub stream when recorded).
 # [timelapse]
 # enabled = true
-# seconds = 60        # length of one day's video
-# hour = 2            # made after this hour (local) for yesterday
+# seconds = 60        # length of one video
+# hour = 2            # default: made after this hour (local)
+# from_hour = 0       # stretch covered: starts this hour (0 = midnight)
+# to_hour = 0         # ...ends this hour; before from_hour = the next morning
+#                     # (16 and 8 = 4pm until 8am, dated by that morning;
+#                     #  0 and 0 = the whole calendar day)
+# timestamp = false   # default: burn the date and time into each picture
 # keep_days = 30      # 0 = keep
 # cameras = []        # empty = every camera that records
+# # One camera's own stretch and time (the cameras not named use the above):
+# [timelapse.windows.Driveway]
+# from_hour = 16
+# to_hour = 8
+# hour = 8
+# timestamp = true    # this camera's pictures get the date and time
 
 # Profiles and schedules (Home / Away / Night ...) are easiest to set up in
 # Settings > Schedules & presence; they are stored under [automation].

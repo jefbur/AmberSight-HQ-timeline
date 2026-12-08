@@ -123,6 +123,30 @@ pub fn caption_drawtext(label: &str, base_s: f64) -> String {
     )
 }
 
+/// A date and time on every picture of a time-lapse, in the bottom-right
+/// corner, at the live view's normal overlay size (12 px on a 1280-wide clip).
+/// `base_s`: the recording time (seconds since the epoch) of the first frame.
+/// The caller speeds the PTS up first, so the clock is the recording's own,
+/// not the playback's. The dark puck behind it is drawn separately, with
+/// rounded corners (see [`stamp_box_drawtext`]).
+pub fn stamp_drawtext(base_s: f64) -> String {
+    format!(
+        "drawtext={}text='%{{pts\\:localtime\\:{base_s:.3}\\:%F %T}}':fontcolor=white:fontsize=w*3/320:x=w-tw-15:y=h-th-15",
+        font_option()
+    )
+}
+
+/// [`stamp_drawtext`] as invisible text on a white box with 5 px of padding
+/// around it, which leaves the text where it is in that stamp. The time-lapse
+/// pass takes this box's alpha, rounds its corners and paints it black at
+/// half opacity behind the text.
+pub fn stamp_box_drawtext(base_s: f64) -> String {
+    format!(
+        "drawtext={}text='%{{pts\\:localtime\\:{base_s:.3}\\:%F %T}}':fontcolor=white@0:box=1:boxcolor=white@1:boxborderw=5:fontsize=w*3/320:x=w-tw-15:y=h-th-15",
+        font_option()
+    )
+}
+
 /// The camera's text (`overlay_text`, at `overlay_pos`) burned into a
 /// downloaded clip: its {date} and {time} are the recording's own wall time
 /// (`base_s`: local wall time, seconds since the epoch with the time zone's

@@ -2263,6 +2263,23 @@ impl LprConfig {
     }
 }
 
+/// One camera's own time-lapse stretch and time; unset fields use the
+/// shared ones.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct TimelapseWindow {
+    #[serde(default)]
+    pub from_hour: u32,
+    #[serde(default)]
+    pub to_hour: u32,
+    /// When to make it (local hour); unset = the shared `hour`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hour: Option<u32>,
+    /// Burn the date and time of each picture into the video; unset = the
+    /// shared `timestamp`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timestamp: Option<bool>,
+}
+
 /// Nightly time-lapse: each day of a camera's recordings squeezed into a
 /// short video.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2275,12 +2292,27 @@ pub struct TimelapseConfig {
     /// Length of one day's time-lapse, seconds.
     #[serde(default = "default_timelapse_seconds")]
     pub seconds: u32,
-    /// Hour of the night (local time) to make yesterday's.
+    /// Hour of the day (local) after which the latest finished stretch is made.
     #[serde(default = "default_timelapse_hour")]
     pub hour: u32,
+    /// First hour of the stretch covered (local; 0 = midnight).
+    #[serde(default)]
+    pub from_hour: u32,
+    /// Last hour of the stretch: after `from_hour` the same day, before it the
+    /// next morning (so 16 to 8 is 4pm until 8am, dated by that morning);
+    /// 0 to 0 is the whole calendar day.
+    #[serde(default)]
+    pub to_hour: u32,
+    /// Burn the date and time of each picture into the video.
+    #[serde(default)]
+    pub timestamp: bool,
     /// Time-lapses are deleted after this many days (0 = keep).
     #[serde(default = "default_timelapse_keep")]
     pub keep_days: u32,
+    /// Per-camera stretches and times, keyed by camera name; the cameras not
+    /// named here use the fields above.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub windows: std::collections::BTreeMap<String, TimelapseWindow>,
 }
 
 fn default_timelapse_seconds() -> u32 { 60 }
@@ -2294,7 +2326,11 @@ impl Default for TimelapseConfig {
             cameras: Vec::new(),
             seconds: default_timelapse_seconds(),
             hour: default_timelapse_hour(),
+            from_hour: 0,
+            to_hour: 0,
+            timestamp: false,
             keep_days: default_timelapse_keep(),
+            windows: Default::default(),
         }
     }
 }
@@ -2303,6 +2339,21 @@ impl TimelapseConfig {
     /// Whether this camera gets one.
     pub fn wants(&self, cam: &CameraConfig) -> bool {
         cam.record && (self.cameras.is_empty() || self.cameras.iter().any(|c| c == &cam.name))
+    }
+
+    /// This camera's stretch and make hour: its own when it has one, else the
+    /// shared ones.
+    pub fn schedule(&self, camera: &str) -> (u32, u32, u32) {
+        match self.windows.get(camera) {
+            Some(w) => (w.from_hour, w.to_hour, w.hour.unwrap_or(self.hour)),
+            None => (self.from_hour, self.to_hour, self.hour),
+        }
+    }
+
+    /// Whether this camera's video gets the date and time stamped on it: its
+    /// own choice when it has one, else the shared one.
+    pub fn stamps(&self, camera: &str) -> bool {
+        self.windows.get(camera).and_then(|w| w.timestamp).unwrap_or(self.timestamp)
     }
 }
 

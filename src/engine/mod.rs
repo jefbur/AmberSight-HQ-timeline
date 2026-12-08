@@ -1266,6 +1266,9 @@ impl Engine {
                     *n = new.to_string();
                 }
             }
+            if let Some(w) = c.timelapse.windows.remove(old) {
+                c.timelapse.windows.insert(new.to_string(), w);
+            }
             for l in c.lpr.cameras.iter_mut() {
                 if l.name == old {
                     l.name = new.to_string();

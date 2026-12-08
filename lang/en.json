@@ -12086,8 +12086,8 @@
 "02e5dd20"
 ],
 "help.timelapse_a_whole_day": [
-"A whole day of one camera in a minute or so: one picture every so many seconds, played at 30 per second. Pick the camera and the day. When turned on (admins: the settings at the bottom of the tab), yesterday's is made each night for every recording camera or the ones chosen; <b>Make now</b> makes any day's, today's covering the day so far. They are kept for the days set (30 by default).",
-"1915ed45"
+"A whole day of one camera in a minute or so: one picture every so many seconds, played at 30 per second. Pick the camera and the day. When turned on (admins: the settings at the bottom of the tab), the latest finished stretch is made each night for every recording camera or the ones chosen; a stretch is a whole day by default, or a window such as 4pm until 8am (set on the same card, and dated by the morning it ends); each camera can have its own stretch and time. Tick <b>Timestamp</b> in a camera's row and every picture from that camera carries the date and time it was taken, so pausing shows when something happened. <b>Make now</b> makes any day's, today's covering the stretch so far. They are kept for the days set (30 by default).",
+"fc812e36"
 ],
 "help.timelapse_title": [
 "Time-lapse",
@@ -18605,6 +18605,10 @@
 "Already being made",
 "b0d6698d"
 ],
+"timelapse.at_short": [
+"At",
+"56d563a8"
+],
 "timelapse.camera": [
 "Camera",
 "e74c7b6e"
@@ -18625,9 +18629,17 @@
 "Download",
 "6964bb19"
 ],
+"timelapse.from_short": [
+"From",
+"18743595"
+],
 "timelapse.hint_day": [
-"A day becomes one picture every {n} s, played at 30 per second. It is made from keyframes, so it takes a minute or two per camera at night.",
-"f246814b"
+"A stretch becomes one picture every {n} s, played at 30 per second. It is made from keyframes, so it takes a minute or two per camera at night.",
+"f2dc7518"
+],
+"timelapse.hint_window": [
+"Each row has its own stretch, time and timestamp: 16 to 8 covers 4pm until 8am the next morning, dated by that morning, and 0 to 0 is the whole calendar day. A timestamp puts the date and time of each picture in the bottom right.",
+"ec25d571"
 ],
 "timelapse.keep_for_label": [
 "Keep for",
@@ -18641,21 +18653,13 @@
 "Length",
 "cc5e1935"
 ],
-"timelapse.made_at_label": [
-"Made at",
-"edfd47ad"
-],
-"timelapse.made_at_placeholder": [
-"o'clock (0-23)",
-"20794ad2"
-],
 "timelapse.make_now": [
 "Make now",
 "bce8021f"
 ],
 "timelapse.make_one_each_night": [
-"Make one each night for yesterday",
-"d8736ca1"
+"Make one each night (the latest finished stretch)",
+"e0566bd6"
 ],
 "timelapse.making": [
 "Making the time-lapse; it takes a minute or two",
@@ -18684,6 +18688,14 @@
 "timelapse.tab": [
 "Time-lapse",
 "06f93460"
+],
+"timelapse.timestamp_short": [
+"Timestamp",
+"29ade1c3"
+],
+"timelapse.to_short": [
+"To",
+"41f59644"
 ],
 "timelapse.unit_s": [
 "s",
