@@ -12099,8 +12099,8 @@
 "02e5dd20"
 ],
 "help.timelapse_a_whole_day": [
-"[À whölé dàý öf one çàmérà îñ à mîñûté ör šö: one pîçtûré évérý šö many šéçöñdš, plàýéd àt 30 pér šéçöñd. Pîçk thé çàmérà àñd thé dàý. Whéñ tûrñéd öñ (àdmîñš: thé šéttîñgš àt thé böttöm öf thé tàb), ýéštérdàý'š îš màdé éàçh ñîght för évérý réçördîñg çàmérà ör thé öñéš çhöšéñ; <b>Màké ñöw</b> màkéš àñý dàý'š, tödàý'š çövérîñg thé dàý šö fàr. Théý àré képt för thé dàýš šét (30 bý défàûlt). ···················································]",
-"1915ed45"
+"[À whölé dàý öf one çàmérà îñ à mîñûté ör šö: one pîçtûré évérý šö many šéçöñdš, plàýéd àt 30 pér šéçöñd. Pîçk thé çàmérà àñd thé dàý. Whéñ tûrñéd öñ (àdmîñš: thé šéttîñgš àt thé böttöm öf thé tàb), thé làtéšt fîñîšhéd štrétçh îš màdé éàçh ñîght för évérý réçördîñg çàmérà ör thé öñéš çhöšéñ; à štrétçh îš à whölé dàý bý défàûlt, ör à wîñdöw šûçh àš 4pm ûñtîl 8àm (šét öñ thé šàmé çàrd, àñd dàtéd bý thé mörñîñg ît éñdš); éàçh çàmérà çàñ hàvé îtš öwñ štrétçh àñd tîmé. Tîçk <b>Tîméštàmp</b> îñ à çàmérà'š röw àñd évérý pîçtûré fröm thàt çàmérà çàrrîéš thé dàté àñd tîmé ît wàš tàkéñ, šö pàûšîñg šhöwš whéñ šöméthîñg hàppéñéd. <b>Màké ñöw</b> màkéš àñý dàý'š, tödàý'š çövérîñg thé štrétçh šö fàr. Théý àré képt för thé dàýš šét (30 bý défàûlt). ··································································································]",
+"fc812e36"
 ],
 "help.timelapse_title": [
 "[Tîmé-làpšé ·]",
@@ -18678,6 +18678,10 @@
 "[Àlréàdý béîñg màdé ··]",
 "b0d6698d"
 ],
+"timelapse.at_short": [
+"[Àt ·]",
+"56d563a8"
+],
 "timelapse.camera": [
 "[Çàmérà ·]",
 "e74c7b6e"
@@ -18698,9 +18702,17 @@
 "[Döwñlöàd ·]",
 "6964bb19"
 ],
+"timelapse.from_short": [
+"[Fröm ·]",
+"18743595"
+],
 "timelapse.hint_day": [
-"[À dàý béçöméš one pîçtûré évérý {n} š, plàýéd àt 30 pér šéçöñd. Ît îš màdé fröm kéýfràméš, šö ît tàkéš à mîñûté ör twö pér çàmérà àt ñîght. ··················]",
-"f246814b"
+"[À štrétçh béçöméš one pîçtûré évérý {n} š, plàýéd àt 30 pér šéçöñd. Ît îš màdé fröm kéýfràméš, šö ît tàkéš à mîñûté ör twö pér çàmérà àt ñîght. ···················]",
+"f2dc7518"
+],
+"timelapse.hint_window": [
+"[Éàçh röw hàš îtš öwñ štrétçh, tîmé àñd tîméštàmp: 16 tö 8 çövérš 4pm ûñtîl 8àm thé ñéxt mörñîñg, dàtéd bý thàt mörñîñg, àñd 0 tö 0 îš thé whölé çàléñdàr dàý. À tîméštàmp pûtš thé dàté àñd tîmé öf éàçh pîçtûré îñ thé böttöm rîght. ······························]",
+"ec25d571"
 ],
 "timelapse.keep_for_label": [
 "[Kéép för ·]",
@@ -18714,21 +18726,13 @@
 "[Léñgth ·]",
 "cc5e1935"
 ],
-"timelapse.made_at_label": [
-"[Màdé àt ·]",
-"edfd47ad"
-],
-"timelapse.made_at_placeholder": [
-"[ö'çlöçk (0-23) ·]",
-"20794ad2"
-],
 "timelapse.make_now": [
 "[Màké ñöw ·]",
 "bce8021f"
 ],
 "timelapse.make_one_each_night": [
-"[Màké one éàçh ñîght för ýéštérdàý ····]",
-"d8736ca1"
+"[Màké one éàçh ñîght (thé làtéšt fîñîšhéd štrétçh) ······]",
+"e0566bd6"
 ],
 "timelapse.making": [
 "[Màkîñg thé tîmé-làpšé; ît tàkéš à mîñûté ör twö ······]",
@@ -18757,6 +18761,14 @@
 "timelapse.tab": [
 "[Tîmé-làpšé ·]",
 "06f93460"
+],
+"timelapse.timestamp_short": [
+"[Tîméštàmp ·]",
+"29ade1c3"
+],
+"timelapse.to_short": [
+"[Tö ·]",
+"41f59644"
 ],
 "timelapse.unit_s": [
 "[š ·]",

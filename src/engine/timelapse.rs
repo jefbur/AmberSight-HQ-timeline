@@ -1,6 +1,8 @@
-//! Time-lapse: a day of one camera's recordings squeezed into a short video
-//! (one picture every so many seconds, played at 30 per second). Made each
-//! night for yesterday, or on request, into `<data>/timelapse/<camera>/<date>.mp4`.
+//! Time-lapse: a stretch of one camera's recordings (a day by default, or an
+//! evening-to-morning window; each camera can have its own) squeezed into a
+//! short video (one picture every so many seconds, played at 30 per second).
+//! Made each night for the latest finished stretch, or on request, into
+//! `<data>/timelapse/<camera>/<date>.mp4`.
 //!
 //! Only keyframes are decoded (the recordings are never decoded in full):
 //! the sub stream when it was recorded all day, else the main stream.
@@ -36,16 +38,44 @@ fn making() -> &'static Mutex<HashSet<(String, NaiveDate)>> {
     M.get_or_init(Default::default)
 }
 
-/// Local midnight to midnight, ms since the epoch.
-pub fn day_bounds(date: NaiveDate) -> (i64, i64) {
-    let at = |d: NaiveDate| {
-        Local
-            .from_local_datetime(&d.and_hms_opt(0, 0, 0).unwrap())
-            .earliest()
-            .map(|t| t.timestamp_millis())
-            .unwrap_or_else(|| d.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp_millis())
-    };
-    (at(date), at(date.succ_opt().unwrap_or(date)))
+/// Local `hour`:00 on `date`, ms since the epoch (in a DST gap, the instant
+/// the clocks jump to).
+fn at_hour(date: NaiveDate, hour: u32) -> i64 {
+    let at = date.and_hms_opt(hour.min(23), 0, 0).unwrap();
+    Local
+        .from_local_datetime(&at)
+        .earliest()
+        .map(|t| t.timestamp_millis())
+        .unwrap_or_else(|| at.and_utc().timestamp_millis())
+}
+
+/// The stretch a time-lapse of `date` covers, ms since the epoch.
+///
+/// `from_hour` to `to_hour`, local: `to_hour` before `from_hour` is the next
+/// morning (16 to 8 = 4pm until 8am) and the video is then dated by that
+/// morning. Equal hours are a whole day, and 0 to 0 is the calendar day.
+pub fn window_bounds(date: NaiveDate, from_hour: u32, to_hour: u32) -> (i64, i64) {
+    let (from_hour, to_hour) = (from_hour.min(23), to_hour.min(23));
+    if to_hour < from_hour {
+        (at_hour(date.pred_opt().unwrap_or(date), from_hour), at_hour(date, to_hour))
+    } else if to_hour == from_hour {
+        (at_hour(date, from_hour), at_hour(date.succ_opt().unwrap_or(date), from_hour))
+    } else {
+        (at_hour(date, from_hour), at_hour(date, to_hour))
+    }
+}
+
+/// The stretch that is over by `now`: its date (a night window is named for
+/// the morning it ends on) and its end, ms since the epoch.
+fn latest_finished(now: chrono::DateTime<Local>, from_hour: u32, to_hour: u32) -> (NaiveDate, i64) {
+    let today = now.date_naive();
+    let end_today = window_bounds(today, from_hour, to_hour).1;
+    if now.timestamp_millis() >= end_today {
+        (today, end_today)
+    } else {
+        let date = today.pred_opt().unwrap_or(today);
+        (date, window_bounds(date, from_hour, to_hour).1)
+    }
 }
 
 /// Width and height of a recording's video, from ffmpeg's description of it.
@@ -68,15 +98,44 @@ fn output_size(w: u32, h: u32) -> (u32, u32) {
 }
 
 /// The decoder's filters for one pass: `fit`, then the camera's text when it
-/// is burned into pictures. The clip shows the recording at
-/// `start_ms + t * speed` (t: its own time), so its clock is sped up by
-/// `speed` for the text.
-fn frame_filter(fit: &str, cfg: Option<&CameraConfig>, start_ms: i64, speed: u32) -> String {
-    let mut vf = fit.to_string();
-    if let Some(t) = cfg.and_then(|c| crate::picture_text::text_filter(c, crate::picture_text::Clock::Pts { base_s: start_ms as f64 / 1000.0 })) {
-        vf = format!("{vf},setpts=PTS*{speed},{t}");
+/// is burned into pictures, then a date-and-time stamp when asked for. The
+/// clip shows the recording at `start_ms + t * speed` (t: its own time), so
+/// its clock is sped up by `speed` for the text.
+///
+/// The second value is true when the first is a `-filter_complex` graph
+/// (`[0:v]` to `[out]`) rather than a simple `-vf` chain: the stamp's box has
+/// rounded corners, which needs the frame split, masked and overlaid.
+fn frame_filter(fit: &str, cfg: Option<&CameraConfig>, start_ms: i64, speed: u32, timestamp: bool) -> (String, bool) {
+    let base_s = start_ms as f64 / 1000.0;
+    let mut chain = vec![fit.to_string(), format!("setpts=PTS*{speed}")];
+    if let Some(t) = cfg.and_then(|c| crate::picture_text::text_filter(c, crate::picture_text::Clock::Pts { base_s })) {
+        chain.push(t);
     }
-    vf
+    // The camera's own text may already show the time: one clock is enough.
+    let shows_time = cfg.is_some_and(|c| {
+        crate::picture_text::burns_text(c) && c.overlay_text.as_deref().is_some_and(|t| t.contains("{time}"))
+    });
+    if !(timestamp && !shows_time && crate::picture_text::drawtext_available()) {
+        if chain.len() == 2 {
+            return (fit.to_string(), false);
+        }
+        return (chain.join(","), false);
+    }
+    // The box is the stamp drawn invisibly on white. Its alpha is extracted
+    // and blurred so the corners come out round (the live overlay's 3 px
+    // radius); it is then painted black at half opacity and laid under the
+    // text, which keeps the recording's own clock.
+    let boxed = super::worker::stamp_box_drawtext(base_s);
+    let text = super::worker::stamp_drawtext(base_s);
+    let graph = format!(
+        "[0:v]{},format=rgba,split=3[b1][b2][b3];\
+         [b2]colorchannelmixer=aa=0,{boxed},alphaextract,boxblur=3,lut=y='if(gt(val,127),255,0)'[mask];\
+         [b3]colorchannelmixer=rr=0:gg=0:bb=0[black];\
+         [black][mask]alphamerge,colorchannelmixer=aa=0.5[box];\
+         [b1][box]overlay=0:0,{text},format=yuv420p[out]",
+        chain.join(",")
+    );
+    (graph, true)
 }
 
 impl Engine {
@@ -117,15 +176,19 @@ impl Engine {
     }
 
     fn make_timelapse_inner(&self, camera: &str, cam: &str, date: NaiveDate) -> anyhow::Result<PathBuf> {
-        let seconds = self.config.lock().unwrap().timelapse.seconds.clamp(10, 600);
-        let (from, day_end) = day_bounds(date);
-        let to = day_end.min(Utc::now().timestamp_millis());
+        let (seconds, from_hour, to_hour, timestamp) = {
+            let c = self.config.lock().unwrap();
+            let (from_hour, to_hour, _) = c.timelapse.schedule(camera);
+            (c.timelapse.seconds.clamp(10, 600), from_hour, to_hour, c.timelapse.stamps(camera))
+        };
+        let (from, window_end) = window_bounds(date, from_hour, to_hour);
+        let to = window_end.min(Utc::now().timestamp_millis());
         if to <= from {
             anyhow::bail!("{date} has not started yet");
         }
         // The sub stream when it was recorded: far less to decode.
         let segs = super::playback::sources_q(&self.db, cam, from, to, true, |r| self.segment_path(r))?;
-        let Some(first) = segs.first() else { anyhow::bail!("no recordings of {camera} on {date}") };
+        let Some(first) = segs.first() else { anyhow::bail!("no recordings of {camera} for {date}") };
         // A day recorded only in part (or today so far) still fills the length.
         let from = from.max(first.start_ms);
         let (w, h) = video_size(&first.path).ok_or_else(|| anyhow::anyhow!("cannot read the size of {}", first.path.display()))?;
@@ -170,9 +233,15 @@ impl Engine {
         // Normally one pass; another only where the recording's format changed.
         while cur < to {
             let Some(clip) = crate::ingest::splice::VirtualClip::plan_trick(&segs, cur, to, speed, FRAME_MS)? else { break };
-            let vf = frame_filter(&fit, look.as_ref(), clip.start_ms, speed);
-            let mut dec = crate::child::ffmpeg()
-                .args(["-hide_banner", "-loglevel", "error", "-i", "-", "-vf", &vf])
+            let (vf, complex) = frame_filter(&fit, look.as_ref(), clip.start_ms, speed, timestamp);
+            let mut cmd = crate::child::ffmpeg();
+            cmd.args(["-hide_banner", "-loglevel", "error", "-i", "-"]);
+            if complex {
+                cmd.args(["-filter_complex", &vf, "-map", "[out]"]);
+            } else {
+                cmd.args(["-vf", &vf]);
+            }
+            let mut dec = cmd
                 .args(crate::ffmpeg_bin::passthrough_args())
                 .args(["-f", "rawvideo", "-"])
                 .stdin(Stdio::piped())
@@ -269,8 +338,8 @@ impl Engine {
     }
 }
 
-/// Each night after [timelapse] hour: yesterday's for every chosen camera,
-/// and old ones deleted.
+/// Each night after [timelapse] hour: the latest finished stretch for every
+/// chosen camera, and old ones deleted.
 pub fn timelapse_loop(engine: Arc<Engine>) {
     let mut tried: HashSet<(String, NaiveDate)> = HashSet::new();
     thread::sleep(Duration::from_secs(120));
@@ -280,21 +349,30 @@ pub fn timelapse_loop(engine: Arc<Engine>) {
             (c.timelapse.clone(), c.cameras.clone())
         };
         let now = Local::now();
-        if tl.enabled && now.hour() >= tl.hour {
-            let yesterday = now.date_naive().pred_opt().unwrap_or(now.date_naive());
+        if tl.enabled {
             for cam in cams.iter().filter(|c| tl.wants(c)) {
-                let key = (slug(&cam.name), yesterday);
-                // A file made before the day was over ("Make now" during it)
-                // is only part of the day: made again.
-                let done = std::fs::metadata(engine.timelapse_path(&key.0, yesterday))
+                // Each camera keeps its own hours: a night window is made in
+                // the morning while an all-day one can be made at night.
+                let (from_hour, to_hour, hour) = tl.schedule(&cam.name);
+                if now.hour() < hour {
+                    continue;
+                }
+                // The latest stretch whose end has passed: a window that ends
+                // today is dated today (a night window is named for its
+                // morning); one still running is yesterday's, already made.
+                let (date, window_end) = latest_finished(now, from_hour, to_hour);
+                let key = (slug(&cam.name), date);
+                // A file made before the stretch was over ("Make now" during
+                // it) is only part of it: made again.
+                let done = std::fs::metadata(engine.timelapse_path(&key.0, date))
                     .and_then(|m| m.modified())
-                    .is_ok_and(|t| chrono::DateTime::<Utc>::from(t).timestamp_millis() >= day_bounds(yesterday).1);
+                    .is_ok_and(|t| chrono::DateTime::<Utc>::from(t).timestamp_millis() >= window_end);
                 if done || !tried.insert(key) {
                     continue;
                 }
-                match engine.make_timelapse(&cam.name, yesterday) {
+                match engine.make_timelapse(&cam.name, date) {
                     Ok(_) => {}
-                    Err(e) => info!("time-lapse: {} {yesterday}: {e:#}", cam.name),
+                    Err(e) => info!("time-lapse: {} {date}: {e:#}", cam.name),
                 }
             }
         }
@@ -326,22 +404,103 @@ mod tests {
     #[test]
     fn frames_get_the_text_on_the_recordings_clock() {
         let mut c: CameraConfig = toml::from_str("name = \"Porch\"\nurl = \"rtsp://192.0.2.10/s\"").unwrap();
-        assert_eq!(frame_filter("scale=fit", Some(&c), 1_700_000_000_000, 300), "scale=fit");
-        c.overlay_text = Some("{short} {time}".into());
-        let f = frame_filter("scale=fit", Some(&c), 1_700_000_000_000, 300);
+        assert_eq!(frame_filter("scale=fit", Some(&c), 1_700_000_000_000, 300, false), ("scale=fit".into(), false));
         if !crate::picture_text::drawtext_available() {
             // (No ffmpeg, or one that can't draw text: the frames come without the text.)
-            assert_eq!(f, "scale=fit");
+            c.overlay_text = Some("{short} {time}".into());
+            assert_eq!(frame_filter("scale=fit", Some(&c), 1_700_000_000_000, 300, false), ("scale=fit".into(), false));
+            assert_eq!(frame_filter("scale=fit", None, 1_700_000_000_000, 300, true), ("scale=fit".into(), false));
             return;
         }
+        c.overlay_text = Some("{short} {time}".into());
+        let (f, complex) = frame_filter("scale=fit", Some(&c), 1_700_000_000_000, 300, false);
+        assert!(!complex, "{f}");
         assert!(f.starts_with("scale=fit,setpts=PTS*300,drawtext="), "{f}");
         assert!(f.contains("Porch %{pts\\:localtime\\:1700000000.000\\:%T}"), "{f}");
-        assert_eq!(frame_filter("scale=fit", None, 0, 1), "scale=fit");
+        assert_eq!(frame_filter("scale=fit", None, 0, 1, false), ("scale=fit".into(), false));
+        // Asked for, the stamp carries the recording's date and time, even
+        // without the camera's own text, on a rounded box the live overlay's
+        // size (12 px at 1280 wide).
+        let (f, complex) = frame_filter("scale=fit", None, 1_700_000_000_000, 300, true);
+        assert!(complex, "{f}");
+        assert!(f.starts_with("[0:v]scale=fit,setpts=PTS*300,"), "{f}");
+        assert!(f.contains("%{pts\\:localtime\\:1700000000.000\\:%F %T}"), "{f}");
+        assert!(f.contains("boxborderw=5"), "{f}");
+        assert!(f.contains("fontsize=w*3/320"), "{f}");
+        assert!(f.contains("x=w-tw-15:y=h-th-15"), "{f}");
+        assert!(f.contains("boxblur=3"), "{f}");
+        assert!(f.ends_with("[out]"), "{f}");
+        // The camera's text already shows the time: no second clock.
+        let (f, complex) = frame_filter("scale=fit", Some(&c), 1_700_000_000_000, 300, true);
+        assert!(!complex, "{f}");
+        assert_eq!(f.matches("drawtext=").count(), 1, "{f}");
     }
 
     #[test]
     fn a_day_is_about_24_hours() {
-        let (a, b) = day_bounds(NaiveDate::from_ymd_opt(2026, 6, 15).unwrap());
+        let d = NaiveDate::from_ymd_opt(2026, 6, 15).unwrap();
+        let (a, b) = window_bounds(d, 0, 0);
         assert_eq!(b - a, 24 * 3600 * 1000);
+    }
+
+    #[test]
+    fn a_window_can_span_the_night_and_is_dated_by_its_morning() {
+        let d = NaiveDate::from_ymd_opt(2026, 6, 15).unwrap();
+        let (a, b) = window_bounds(d, 16, 8);
+        assert_eq!(b - a, 16 * 3600 * 1000);
+        let (start, end) = (Local.timestamp_millis_opt(a).earliest().unwrap(), Local.timestamp_millis_opt(b).earliest().unwrap());
+        assert_eq!((start.date_naive(), start.hour()), (d.pred_opt().unwrap(), 16));
+        assert_eq!((end.date_naive(), end.hour()), (d, 8));
+        // An evening-only window ends at midnight.
+        let (a, b) = window_bounds(d, 16, 0);
+        assert_eq!(b - a, 8 * 3600 * 1000);
+        assert_eq!(Local.timestamp_millis_opt(b).earliest().unwrap().hour(), 0);
+        // A daytime window stays on its date.
+        let (a, b) = window_bounds(d, 6, 18);
+        assert_eq!(b - a, 12 * 3600 * 1000);
+        assert_eq!(Local.timestamp_millis_opt(a).earliest().unwrap().hour(), 6);
+    }
+
+    #[test]
+    fn a_timelapse_window_parses_per_camera() {
+        let tl: crate::config::TimelapseConfig =
+            toml::from_str("hour = 2\n\n[windows.Driveway]\nfrom_hour = 16\nto_hour = 8\nhour = 8\ntimestamp = true\n").unwrap();
+        assert_eq!(tl.schedule("Driveway"), (16, 8, 8));
+        assert_eq!(tl.schedule("Yard"), (0, 0, 2));
+        assert!(tl.stamps("Driveway"));
+        assert!(!tl.stamps("Yard"));
+    }
+
+    #[test]
+    fn a_camera_can_have_its_own_window_and_hour() {
+        use crate::config::{TimelapseConfig, TimelapseWindow};
+        let mut tl = TimelapseConfig::default();
+        tl.hour = 2;
+        assert_eq!(tl.schedule("Yard"), (0, 0, 2));
+        tl.windows.insert("Driveway".into(), TimelapseWindow { from_hour: 16, to_hour: 8, hour: Some(8), timestamp: Some(true) });
+        assert_eq!(tl.schedule("Driveway"), (16, 8, 8));
+        assert!(tl.stamps("Driveway"));
+        // A camera with a stretch but no time follows the shared hour, and no
+        // choice of its own follows the shared timestamp.
+        tl.windows.insert("Gate".into(), TimelapseWindow { from_hour: 6, to_hour: 18, hour: None, timestamp: None });
+        assert_eq!(tl.schedule("Gate"), (6, 18, 2));
+        assert!(!tl.stamps("Gate"));
+        tl.timestamp = true;
+        assert!(tl.stamps("Gate"));
+        // Its own choice still wins.
+        tl.windows.get_mut("Gate").unwrap().timestamp = Some(false);
+        assert!(!tl.stamps("Gate"));
+    }
+
+    #[test]
+    fn the_latest_finished_window_is_dated_by_its_end() {
+        let d = NaiveDate::from_ymd_opt(2026, 6, 15).unwrap();
+        let at = |h, m| Local.with_ymd_and_hms(2026, 6, 15, h, m, 0).earliest().unwrap();
+        // 16 to 8: after 8am today's (last night's) is the one to make.
+        assert_eq!(latest_finished(at(8, 5), 16, 8).0, d);
+        assert_eq!(latest_finished(at(7, 55), 16, 8).0, d.pred_opt().unwrap());
+        // The default day: yesterday's is the latest finished one all day.
+        assert_eq!(latest_finished(at(23, 0), 0, 0).0, d.pred_opt().unwrap());
+        assert_eq!(latest_finished(at(0, 30), 0, 0).0, d.pred_opt().unwrap());
     }
 }

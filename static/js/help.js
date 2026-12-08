@@ -94,7 +94,7 @@ const TOPICS = [
     '</p>'],
   ['timelapse', 'Watching', t('help.timelapse_title', 'Time-lapse'), 'timelapse day fast summary nightly',
     '<p>' +
-    t('help.timelapse_a_whole_day', 'A whole day of one camera in a minute or so: one picture every so many seconds, played at 30 per second. Pick the camera and the day. When turned on (admins: the settings at the bottom of the tab), yesterday\'s is made each night for every recording camera or the ones chosen; <b>Make now</b> makes any day\'s, today\'s covering the day so far. They are kept for the days set (30 by default).') +
+    t('help.timelapse_a_whole_day', 'A whole day of one camera in a minute or so: one picture every so many seconds, played at 30 per second. Pick the camera and the day. When turned on (admins: the settings at the bottom of the tab), the latest finished stretch is made each night for every recording camera or the ones chosen; a stretch is a whole day by default, or a window such as 4pm until 8am (set on the same card, and dated by the morning it ends); each camera can have its own stretch and time. Tick <b>Timestamp</b> in a camera\'s row and every picture from that camera carries the date and time it was taken, so pausing shows when something happened. <b>Make now</b> makes any day\'s, today\'s covering the stretch so far. They are kept for the days set (30 by default).') +
     '</p>'],
   ['display-mode', 'Watching', t('help.display_mode_title', 'Display mode (wall TV, tablet)'), 'wall tv tablet kiosk monitor always on dashboard pair code display fire tv android tv ipad guided access raspberry pi chromium burn in dim night',
     '<p>' +

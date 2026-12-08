@@ -768,7 +768,14 @@ pub(super) async fn timelapse_list(State(engine): State<Arc<Engine>>, axum::Exte
             serde_json::json!({ "slug": s, "camera": name, "date": d.to_string(), "bytes": bytes, "making": making })
         })
         .collect();
-    Json(serde_json::json!({ "timelapses": list, "enabled": tl.enabled, "seconds": tl.seconds, "hour": tl.hour }))
+    // The caller's cameras only: the map would name every camera otherwise.
+    let windows: std::collections::BTreeMap<_, _> = names
+        .iter()
+        .filter(|(s, _)| access.can_slug(s))
+        .filter_map(|(_, n)| tl.windows.get(n).map(|w| (n.clone(), w.clone())))
+        .collect();
+    Json(serde_json::json!({ "timelapses": list, "enabled": tl.enabled, "seconds": tl.seconds, "hour": tl.hour,
+        "from_hour": tl.from_hour, "to_hour": tl.to_hour, "windows": windows }))
 }
 
 #[derive(serde::Deserialize)]
