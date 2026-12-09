@@ -17207,8 +17207,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"Zoom no ponteiro; arraste para deslocar, clique duplo para ampliar ou redefinir ({plus} {minus} {zero} também; pinça no toque)",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "Dar zoom na faixa",

@@ -17207,8 +17207,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"Zoomen op de aanwijzer; sleep om te verschuiven, dubbelklik om in te zoomen of terug te zetten (ook met {plus} {minus} {zero}; knijpen op touch)",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "De strip zoomen",

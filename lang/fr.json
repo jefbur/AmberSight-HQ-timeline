@@ -17207,8 +17207,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"Zoom à l’endroit du pointeur ; faites glisser pour déplacer, double-cliquez pour zoomer ou réinitialiser ({plus} {minus} {zero} aussi ; pincez sur écran tactile)",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "Zoomer la bande",

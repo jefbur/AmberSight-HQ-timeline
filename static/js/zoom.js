@@ -193,4 +193,4 @@ let full = null;
 export const isZoomed = () => !!full && full.isZoomed();
 export function zoomBy(f) { if (full) full.zoomBy(f); }
 export function reset() { if (full) full.reset(); }
-export function initZoom(el, panAllowed) { full = createZoom(el, { pan: panAllowed }); }
+export function initZoom(el, panAllowed, opts) { full = createZoom(el, Object.assign({ pan: panAllowed }, opts)); }

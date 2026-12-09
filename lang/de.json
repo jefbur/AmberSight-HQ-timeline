@@ -17207,8 +17207,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"Am Zeiger zoomen; ziehen zum Verschieben, Doppelklick zum Hineinzoomen oder Zurücksetzen (auch {plus} {minus} {zero}; Zwei-Finger-Zoom auf Touch)",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "Den Streifen zoomen",

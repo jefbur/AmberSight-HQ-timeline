@@ -17207,8 +17207,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"鼠标指针处可进行缩放，拖动可平移画面，双击可放大或恢复原比例（也可使用 {plus} {minus} {zero} 操作；触摸屏上可捏合缩放）。",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "缩放时间条",

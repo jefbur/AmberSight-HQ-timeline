@@ -17207,8 +17207,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"Zoom en el puntero; arrastra para desplazar, doble clic para acercar o restablecer ({plus} {minus} {zero} también; pellizca en pantallas táctiles)",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "Zoom de la tira",
