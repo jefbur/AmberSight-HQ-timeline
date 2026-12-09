@@ -13770,6 +13770,14 @@
 "[Çlîpš ·]",
 "f26064b8"
 ],
+"live.copy": [
+"[Çöpý ·]",
+"658f3664"
+],
+"live.copy_snapshot": [
+"[Çöpý šñàpšhöt ·]",
+"67caa888"
+],
 "live.could_not_save_order": [
 "[Çöûld ñöt šàvé thé ördér: {msg} ····]",
 "c58b517a"
@@ -14013,6 +14021,22 @@
 "live.single_click_opens": [
 "[À šîñglé çlîçk öpéñš thé çàmérà ····]",
 "5e7636a9"
+],
+"live.snapshot_copied": [
+"[Šñàpšhöt çöpîéd tö thé çlîpböàrd ····]",
+"f1d086c9"
+],
+"live.snapshot_copy_failed": [
+"[Çöûld ñöt çöpý thé šñàpšhöt: {err} ····]",
+"3ce9ca6a"
+],
+"live.snapshot_copy_hint": [
+"[Préšš Çöpý, ör rîght-çlîçk thé pîçtûré àñd çhööšé \"Çöpý îmàgé\". ········]",
+"b618ba6e"
+],
+"live.snapshot_copy_manual": [
+"[Çöûld ñöt çöpý àûtömàtîçàllý. Rîght-çlîçk thé pîçtûré àñd çhööšé \"Çöpý îmàgé\". ··········]",
+"2d920175"
 ],
 "live.sound_off": [
 "[Šöûñd öff ·]",

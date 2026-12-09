@@ -3089,6 +3089,9 @@ const hook = {
   },
   sound: setSound,
   solo: setSolo,
+  // The moment a snapshot takes: the playhead; null at the live edge, where
+  // the camera's live picture is the snapshot.
+  stillAt() { return S.live ? null : S.playhead; },
   shown(ids) {
     if (ids.join() === S.shown.join()) return;
     S.shown = ids;
