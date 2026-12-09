@@ -13757,6 +13757,14 @@
 "Clips",
 "f26064b8"
 ],
+"live.copy": [
+"Copy",
+"658f3664"
+],
+"live.copy_snapshot": [
+"Copy snapshot",
+"67caa888"
+],
 "live.could_not_save_order": [
 "Could not save the order: {msg}",
 "c58b517a"
@@ -14000,6 +14008,22 @@
 "live.single_click_opens": [
 "A single click opens the camera",
 "5e7636a9"
+],
+"live.snapshot_copied": [
+"Snapshot copied to the clipboard",
+"f1d086c9"
+],
+"live.snapshot_copy_failed": [
+"Could not copy the snapshot: {err}",
+"3ce9ca6a"
+],
+"live.snapshot_copy_hint": [
+"Press Copy, or right-click the picture and choose \"Copy image\".",
+"b618ba6e"
+],
+"live.snapshot_copy_manual": [
+"Could not copy automatically. Right-click the picture and choose \"Copy image\".",
+"2d920175"
 ],
 "live.sound_off": [
 "Sound off",

@@ -120,6 +120,7 @@ function tileMenu(ev, c, anchor) {
   sep();
   if (spk && c.audio) items.push([spk.muted ? 'vol' : 'mute', spk.muted ? t('live.sound_on', 'Sound on') : t('live.sound_off', 'Sound off'), () => spk.toggle()]);
   items.push(['camera', t('live.save_snapshot', 'Save snapshot'), () => snapshot(c.id)]);
+  items.push(['copy', t('live.copy_snapshot', 'Copy snapshot'), () => copySnapshot(c.id)]);
   if (c.remote) {
     // Another server's camera: recordings, clips and settings live there.
     sep();
@@ -233,6 +234,83 @@ export function camIdAt(n) { return order[n] !== undefined ? order[n] : null; }
 export function snapshot(id) {
   const c = camFromId(id);
   downloadUrl('/api/snapshot/' + id + '?download=1&t=' + Date.now(), ((c && c.name) || 'camera') + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '.jpg');
+}
+// The snapshot on the clipboard, ready to paste. Browsers take only PNG there,
+// and the Clipboard API exists only on a secure page (https, or localhost): on
+// plain http on the LAN the picture is shown with a Copy button (and the
+// browser's own "Copy image"), see copySnapshotDialog.
+export function copySnapshot(id) {
+  if (window.isSecureContext && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+    const png = fetch('/api/snapshot/' + id + '?t=' + Date.now(), { cache: 'no-store' })
+      .then((r) => r.ok ? r.blob() : r.text().then((why) => { throw new Error(why || ('HTTP ' + r.status)); }))
+      .then(jpegToPng);
+    // (Written in the click, not after an await: Safari drops the permission then.)
+    try {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+        .then(() => toast(t('live.snapshot_copied', 'Snapshot copied to the clipboard'), { kind: 'ok' }))
+        .catch((e) => msgDlg(t('live.snapshot_copy_failed', 'Could not copy the snapshot: {err}', { err: (e && e.message) || String(e) })));
+    } catch (e) {
+      msgDlg(t('live.snapshot_copy_failed', 'Could not copy the snapshot: {err}', { err: (e && e.message) || String(e) }));
+    }
+    return;
+  }
+  copySnapshotDialog(id);
+}
+// The snapshot endpoint's JPEG as a PNG (the clipboard takes no JPEG).
+function jpegToPng(blob) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        cv.toBlob((b) => b ? resolve(b) : reject(new Error('PNG')), 'image/png');
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('the picture did not load')); };
+    img.src = url;
+  });
+}
+// A plain-http page (not a secure one): show the snapshot and copy it from
+// here. Selecting the picture and the older copy command still put an image
+// on the clipboard without https; the browser's own right-click "Copy image"
+// always does, so the dialog says so too.
+function copySnapshotDialog(id) {
+  const c = camFromId(id);
+  const url = '/api/snapshot/' + id + '?t=' + Date.now();
+  const d = openDlg(t('live.copy_snapshot', 'Copy snapshot'),
+    '<img src="' + esc(url) + '" alt="' + esc(c ? camLabel(c) : '') + '">' +
+    '<p class="muted">' + esc(t('live.snapshot_copy_hint', 'Press Copy, or right-click the picture and choose "Copy image".')) + '</p>' +
+    '<div class="row"><button type="button" class="primary" data-copy disabled>' + esc(t('live.copy', 'Copy')) + '</button>' +
+    '<button type="button" data-save>' + esc(t('live.save_snapshot', 'Save snapshot')) + '</button></div>');
+  const img = d.querySelector('img');
+  const btn = d.querySelector('[data-copy]');
+  img.onload = () => { btn.disabled = false; };
+  img.onerror = () => {
+    btn.remove();
+    fetch(url).then((r) => r.text()).then((why) => {
+      const p = d.querySelector('p');
+      if (p) p.textContent = why.trim() || t('live.snapshot_copy_failed', 'Could not copy the snapshot: {err}', { err: '' });
+    }).catch(() => {});
+  };
+  btn.onclick = () => {
+    let ok = false;
+    try {
+      const r = document.createRange();
+      r.selectNode(img);
+      const sel = getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+      ok = document.execCommand('copy');
+      sel.removeAllRanges();
+    } catch (e) { ok = false; }
+    if (!ok) { toast(t('live.snapshot_copy_manual', 'Could not copy automatically. Right-click the picture and choose "Copy image".'), { kind: 'err' }); return; }
+    d.__close();
+    toast(t('live.snapshot_copied', 'Snapshot copied to the clipboard'), { kind: 'ok' });
+  };
+  d.querySelector('[data-save]').onclick = () => { d.__close(); snapshot(id); };
 }
 export async function clipNow(id) {
   if (!can('talk_clip')) { msgDlg(t('live.cannot_record_clips', 'This account cannot record clips', {})); return; }
