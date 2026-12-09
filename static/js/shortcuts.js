@@ -44,7 +44,7 @@ const KEYS = [
   [K('P'), t('shortcuts.save_snapshot', 'Save a snapshot')],
   [K('C'), t('shortcuts.record_clip', 'Record a 20 s clip now')],
   [K('L'), t('shortcuts.playback_recordings', "Play back this camera's recordings")],
-  [t('shortcuts.wheel', 'Wheel'), t('shortcuts.wheel_zoom_pointer', 'Zoom at the pointer; drag to pan, double-click to zoom in or reset ({plus} {minus} {zero} too; pinch on touch)', { plus: K('+'), minus: K('-'), zero: K('0') })],
+  [t('shortcuts.wheel', 'Wheel'), t('shortcuts.wheel_zoom_pointer', 'Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)', { plus: K('+'), minus: K('-'), zero: K('0') })],
   t('shortcuts.timeline', 'Timeline'),
   [K('Space') + ' ' + t('shortcuts.or', 'or') + ' ' + K('K'), t('shortcuts.play_pause', 'Play / pause')],
   [K('J') + ' ' + K('L'), t('shortcuts.slower_faster', 'Slower (reverse) / faster')],

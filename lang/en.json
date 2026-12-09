@@ -17134,8 +17134,8 @@
 "8777774e"
 ],
 "shortcuts.wheel_zoom_pointer": [
-"Zoom at the pointer; drag to pan, double-click to zoom in or reset ({plus} {minus} {zero} too; pinch on touch)",
-"4e6ef01f"
+"Zoom at the pointer; drag to pan, double-click goes back ({plus} {minus} {zero} too; pinch on touch)",
+"e43815c5"
 ],
 "shortcuts.zoom_strip": [
 "Zoom the strip",

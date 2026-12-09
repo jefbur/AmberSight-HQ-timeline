@@ -1528,6 +1528,7 @@ function tileZoomFor(tl, frame, id) {
 
 // ---------- full screen ----------
 let fullCamId = null;
+let fullOpenedAt = 0;
 let fullPlayer = null;
 
 let fullSpk = null;
@@ -1612,6 +1613,7 @@ export function openFullCam(id, opts) {
   }
   fullAlert = (opts && opts.alertAt) || null;
   fullCamId = id;
+  fullOpenedAt = performance.now();
   measureArea();
   document.body.classList.add('fullview');
   placeFull();
@@ -1692,21 +1694,51 @@ function initFull() {
   // Swipe left = next camera, swipe right = previous.
   let sx = 0, sy = 0, st = 0;
   const lb = $('lightbox');
-  // Click / tap on the empty black space around the video closes the view (not after a drag or swipe).
+  // A click on the empty black space around the picture closes the view (not
+  // after a drag or swipe), as before; a double-click on the picture itself
+  // closes it too. Neither happens on the toolbar, a pill's button, or while
+  // aiming.
   let down = null;
   lb.addEventListener('pointerdown', (ev) => { down = { x: ev.clientX, y: ev.clientY }; });
   lb.addEventListener('click', (ev) => {
-    const moved = down && (Math.abs(ev.clientX - down.x) > 8 || Math.abs(ev.clientY - down.y) > 8);
-    down = null;
+    const d = down; down = null;
+    if (!d) return;
+    // (With "a single click opens", the second click that opened the camera
+    // lands here; it must not close it again.)
+    if (oneClickOpens() && performance.now() - fullOpenedAt < 500) return;
+    const moved = Math.abs(ev.clientX - d.x) > 8 || Math.abs(ev.clientY - d.y) > 8;
     if (moved) return;
-    if (ev.target === lb || ev.target === $('lightContent')) closeFull();
+    if (ev.target === lb) { closeFull(); return; }
+    const lc = $('lightContent');
+    if (ev.target !== lc) return;
+    // Only the black space, not the picture: while a drag is captured for a
+    // pan, the picture's click may be reported on the box around it.
+    const pic = [...lc.querySelectorAll('video, img, canvas')].find(m => !m.hidden && m.offsetWidth > 0 && m.offsetHeight > 0);
+    const r = pic && pic.getBoundingClientRect();
+    if (r && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return;
+    closeFull();
+  });
+  lb.addEventListener('dblclick', (ev) => {
+    if (fullCamId === null || tool === 'aim') return;
+    // (With "a single click opens", the second click that opened the camera
+    // lands here; it must not close it again.)
+    if (oneClickOpens() && performance.now() - fullOpenedAt < 500) return;
+    if (ev.target.closest && ev.target.closest('button, a, input, select, .tileact')) return;
+    const lc = $('lightContent');
+    if (ev.target !== lb && ev.target !== lc && !lc.contains(ev.target)) return;
+    ev.preventDefault();
+    closeFull();
   });
   lb.addEventListener('touchstart', (ev) => {
     if (ev.touches.length !== 1) { st = 0; return; }
     sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; st = Date.now();
   }, { passive: true });
-  // Digital zoom: wheel / pinch / double-click on the picture; drag pans (not while aiming).
-  Zoom.initZoom($('lightContent'), () => tool !== 'aim' && fullCamId !== null);
+  // Digital zoom: wheel / pinch / the keys; drag pans (not while aiming). A
+  // double-click is left to close the view (above), so it does not zoom here.
+  Zoom.initZoom($('lightContent'), () => tool !== 'aim' && fullCamId !== null, {
+    dblclick: false,
+    badgeTitle: t('live.zoom_badge', 'Zoomed in: click to reset, or scroll out'),
+  });
   // Click to aim in full size: click a point or drag a box on the picture.
   $('lightContent').addEventListener('pointerdown', (ev) => {
     if (tool !== 'aim' || fullCamId === null || ev.button !== 0 || !ev.target.closest('video, img')) return;
