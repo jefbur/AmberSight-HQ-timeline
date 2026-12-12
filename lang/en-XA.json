@@ -6666,6 +6666,10 @@
 "[àñý tîmé ·]",
 "aef94486"
 ],
+"cameras.areas_ai_ignores": [
+"[Àréàš ÀÎ îgñöréš ··]",
+"2428ef06"
+],
 "cameras.areas_no_notify": [
 "[Àréàš thàt döñ't ñötîfý ···]",
 "20703c31"
@@ -7041,6 +7045,10 @@
 "cameras.doorbell_always": [
 "[Döörbéll préššéš, šöûñdš àñd pàçkàgéš àlwàýš ñötîfý. Öthér öbjéçtš àré štîll détéçtéd, réçördéd àñd šéàrçhàblé; théý jûšt döñ't šéñd à ñötîfîçàtîöñ. ···················]",
 "89b53179"
+],
+"cameras.draw_ai_areas": [
+"[Dràw àréàš ·]",
+"54c56809"
 ],
 "cameras.draw_areas": [
 "[Dràw àréàš ·]",
@@ -7494,6 +7502,10 @@
 "[Mötîöñ: {alg} · {zones} · šéñšîtîvîtý {level} ······]",
 "b3b816af"
 ],
+"cameras.n_ai_ignore_areas": [
+"[{n, plural, one {# àréà} other {# àréàš}} (ÀÎ šééš ñöthîñg théré) ········]",
+"99c54f24"
+],
 "cameras.n_cameras": [
 "[{n, plural, one {# çàmérà} other {# çàméràš}} ······]",
 "8ecf0290"
@@ -7653,6 +7665,10 @@
 "cameras.none": [
 "[Ñöñé. ·]",
 "e2e3244f"
+],
+"cameras.none_ai_ignored": [
+"[Ñöñé: ÀÎ löökš àt thé whölé pîçtûré. ····]",
+"bcfcc568"
 ],
 "cameras.none_lc": [
 "[ñöñé ·]",
@@ -8701,6 +8717,10 @@
 "cameras.the_usual_one": [
 "[thé ûšûàl one ·]",
 "3d5757de"
+],
+"cameras.things_here_ai_ignored": [
+"[ÀÎ îgñöréš àñýthîñg ît détéçtš héré: ñö àlért, ñö làbél, àñd ñö böx îñ ÀÎ Révîéw. Ît îš štîll réçördéd àñd šhöwñ îñ Évéñtš. Tö kéép mötîöñ héré fröm štàrtîñg évéñtš, àdd àñ Îgñöré zöñé ûñdér Mötîöñ. ··························]",
+"0611e56d"
 ],
 "cameras.things_here_detected": [
 "[Thîñgš héré àré štîll détéçtéd, réçördéd àñd šéàrçhàblé. Théý jûšt döñ't šéñd à ñötîfîçàtîöñ. ············]",
@@ -11401,6 +11421,10 @@
 "help.bookmarks_title": [
 "[Böökmàrkš öñ thé tîmélîñé ···]",
 "72385a6b"
+],
+"help.camera_ai_areas_ai_ignores": [
+"[<b>Àréàš ÀÎ îgñöréš</b>: dràw one àröûñd šöméthîñg ÀÎ kéépš tàkîñg för à péršöñ ör à çàr (à làwñ örñàméñt). À détéçtîöñ whöšé böx çéñtré îš îñšîdé îš dröppéd béföré ît çàñ çöñfîrm, làbél ör àlért, šö ît döéš ñöt àppéàr îñ ÀÎ Révîéw éîthér; réçördîñg àñd Évéñtš àré ûñçhàñgéd. Thîš štöpš ÀÎ, ñöt mötîöñ: tö kéép mötîöñ théré fröm štàrtîñg évéñtš, àlšö dràw àñ Îgñöré zöñé ûñdér Mötîöñ, àñd ñöté thàt ñàméd àlért zöñéš àñd thé plàýbàçk ÀÎ tràçk štîll šéé évérýthîñg. ·····························································]",
+"77624dbe"
 ],
 "help.camera_ai_camera_s_own": [
 "[<b>Çàmérà'š öwñ détéçtîöñ ñéédš ÀÎ tö àgréé</b> (öff ûñléšš ýöû tûrñ ît öñ): whéñ thé çàmérà îtšélf répörtš à péršöñ, véhîçlé ör àñîmàl, ît àlértš öñlý îf ÀÎ šééš one töö; ÀÎ kéépš löökîñg whîlé thé çàmérà répörtš. Îf ÀÎ çàññöt löök, thé çàmérà'š wörd çöûñtš. Döörbéll préššéš, šöûñdš àñd pàçkàgéš àlwàýš çöûñt. Thé ÀÎ révîéw šàýš “thé çàmérà îtšélf répörtéd ..., bût ÀÎ dîd ñöt šéé one”. ···················································]",
@@ -18798,6 +18822,14 @@
 "[š ·]",
 "f60c4582"
 ],
+"zones.ai_ignored": [
+"[ÀÎ îgñöréd ·]",
+"0eeb410d"
+],
+"zones.ai_things_note": [
+"[ ÀÎ îgñöréš whàt ît šééš héré: ñö àlért, ñö làbél àñd ñö böx îñ ÀÎ Révîéw. Ît îš štîll réçördéd àñd šéàrçhàblé; tö kéép mötîöñ héré fröm štàrtîñg évéñtš, àdd àñ Îgñöré zöñé ûñdér Mötîöñ. ························]",
+"cc773219"
+],
 "zones.alert_area": [
 "[Àlért àréà ·]",
 "25f608e6"
@@ -18825,6 +18857,10 @@
 "zones.area_title": [
 "[À ñàméd àréà: àlértš whéñ šöméöñé štàýš îñšîdé töö löñg (löîtérîñg). Ñéédš ÀÎ. ··········]",
 "0dfcca6a"
+],
+"zones.areas_ai_ignores": [
+"[Àréàš ÀÎ îgñöréš ··]",
+"2428ef06"
 ],
 "zones.areas_no_notify": [
 "[Àréàš thàt döñ't ñötîfý ···]",
@@ -18922,6 +18958,10 @@
 "[Dràg öñ thé pîçtûré tö dràw à lîñé. Thé àrröw šhöwš whîçh wàý çöûñtš àš îñ. ··········]",
 "e063cc26"
 ],
+"zones.edit_ai_areas_label": [
+"[Édît àréàš ÀÎ îgñöréš ··]",
+"624dd098"
+],
 "zones.edit_areas_label": [
 "[Édît àréàš thàt dö ñöt ñötîfý ···]",
 "75e710e1"
@@ -18969,6 +19009,10 @@
 "zones.keep_editing": [
 "[Kéép édîtîñg ·]",
 "d233d38c"
+],
+"zones.lamp_ai": [
+"[ÀÎ ·]",
+"23d5135f"
 ],
 "zones.lamp_motion_now": [
 "[Mötîöñ ñöw ·]",
@@ -19041,6 +19085,10 @@
 "zones.new_type_label": [
 "[Ñéw zöñé týpé ·]",
 "728be193"
+],
+"zones.no_ai_areas_yet": [
+"[Ñö àréàš ýét: ÀÎ löökš àt thé whölé pîçtûré. Dràw öñ thé pîçtûré tö àdd one. ··········]",
+"aaa554db"
 ],
 "zones.no_areas_yet": [
 "[Ñö àréàš ýét: évérý détéçtéd öbjéçt çàñ ñötîfý. Dràw öñ thé pîçtûré tö àdd one. ··········]",
@@ -19126,6 +19174,10 @@
 "[Zöñéš öf à çàmérà öñ àñöthér šérvér àré édîtéd öñ thàt šérvér ········]",
 "5a6622fc"
 ],
+"zones.save_ai_areas": [
+"[Šàvé àréàš ·]",
+"a1528626"
+],
 "zones.save_areas": [
 "[Šàvé àréàš ·]",
 "a1528626"
@@ -19185,6 +19237,10 @@
 "zones.time_window": [
 "[\"{n}\": wrîté thé tîmé wîñdöw lîké 22:00-06:00. ······]",
 "f90eb4fa"
+],
+"zones.toast_saved_ai_areas": [
+"[Šàvéd àréàš ÀÎ îgñöréš för {name} ····]",
+"b6eec29d"
 ],
 "zones.toast_saved_areas_no_notify": [
 "[Šàvéd àréàš thàt döñ''t ñötîfý för {name} ·····]",

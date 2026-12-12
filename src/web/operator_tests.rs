@@ -93,6 +93,7 @@ fn every_change_is_told_in_plain_words() {
     assert_eq!(words(&f(serde_json::json!({"min_object": 0.02, "contrast": 40, "motion": false}))), "motion sensitivity, motion detection on or off");
     assert_eq!(words(&f(serde_json::json!({"ai_strict": true, "ai_hide_unconfirmed": true}))), "AI confirmation");
     assert_eq!(words(&f(serde_json::json!({"alert_ignore_polys": [{"points": [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]]}]}))), "areas that don't notify");
+    assert_eq!(words(&f(serde_json::json!({"ai_ignore_polys": [{"points": [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]]}]}))), "areas AI ignores");
     // Every field an operator may change has words of its own (not the catch-all) unless it is AI.
     for k in super::OPERATOR_CAMERA_FIELDS {
         assert!(super::setting_words(k) != "AI confirmation" || k.starts_with("ai_"), "{k}");
@@ -500,6 +501,14 @@ async fn zones_save_after_the_masks_moved_and_an_old_page_saves_for_an_operator(
     let (s, b) = call("ann", serde_json::json!({ "alert_ignore_polys": areas }).to_string()).await;
     assert_eq!(s, StatusCode::OK, "{b}");
     assert_eq!(e.camera(0).unwrap().cfg.read().unwrap().alert_ignore_polys.len(), crate::config::MAX_ALERT_IGNORE_AREAS - 1);
+    // Areas AI ignores save the same way, and bad corners are refused.
+    let ai_areas = vec![serde_json::json!({ "points": [[0.1, 0.1], [0.3, 0.1], [0.3, 0.3]] })];
+    let (s, b) = call("ann", serde_json::json!({ "ai_ignore_polys": ai_areas }).to_string()).await;
+    assert_eq!(s, StatusCode::OK, "{b}");
+    assert_eq!(e.camera(0).unwrap().cfg.read().unwrap().ai_ignore_polys.len(), 1);
+    let (s, b) = call("ann", serde_json::json!({ "ai_ignore_polys": [{ "points": [[0.1, 0.1], [0.3, 0.1]] }] }).to_string()).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{b}");
+    assert!(b.contains("Areas AI ignores"), "{b}");
     // An operator's save from an old page: the old fields are dropped, the zones saved.
     zones.remove(0);
     let body = serde_json::json!({ "ignore_zones": zones, "mask_mode": "recording", "share_unmasked": true }).to_string();

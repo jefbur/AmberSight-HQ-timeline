@@ -61,13 +61,16 @@ export async function openZoneEditor(id, opts) {
     name: z.name, labels: (z.labels && z.labels.length ? z.labels : ['person']).slice(), seconds: z.seconds || 30, direction: z.direction || 'both',
     enabled: z.enabled !== false, alert: z.alert !== false, record: z.record !== false, ignore_parked: z.ignore_parked !== false, schedule: z.schedule || '' });
   // Quiet mode: the same editor draws the areas that never send a notification (alert_ignore_polys).
-  // They are ignore-style shapes here and saved to that field instead of the motion zones.
+  // AI mode: the same, saved to the areas AI ignores (ai_ignore_polys).
+  // In both, the shapes are ignore-style and saved to that field instead of the motion zones.
   const Q = opts.mode === 'quiet';
-  let zones = Q ? (c0.alert_ignore_polys || []).map(P('ignore')) : [].concat((c0.zones || []).map(R('detect')), (c0.ignore_zones || []).map(R('ignore')),
+  const AI = opts.mode === 'ai';
+  const AREA_MODE = Q || AI;
+  let zones = AI ? (c0.ai_ignore_polys || []).map(P('ignore')) : Q ? (c0.alert_ignore_polys || []).map(P('ignore')) : [].concat((c0.zones || []).map(R('detect')), (c0.ignore_zones || []).map(R('ignore')),
     (c0.zone_polys || []).map(P('detect')), (c0.ignore_polys || []).map(P('ignore')), (c0.named_zones || []).map(NZ));
   const key = () => JSON.stringify(zones);
   let saved = key();
-  let sel = -1, hover = -1, type = Q ? 'ignore' : 'detect', tool = 'rect', selV = -1, poly = null;
+  let sel = -1, hover = -1, type = AREA_MODE ? 'ignore' : 'detect', tool = 'rect', selV = -1, poly = null;
   let hist = [key()], hi = 0, histLabel = '', histAt = 0;
   let ar = 16 / 9, img = null, havePic = false;
   let gone = false, flashUntil = new Map(), confirming = false, saving = false;
@@ -78,11 +81,11 @@ export async function openZoneEditor(id, opts) {
   const root = document.createElement('div');
   root.className = 'ze';
   root.innerHTML =
-    '<div class="ze-win" role="dialog" aria-modal="true" aria-label="' + esc(Q ? t('zones.edit_areas_label', 'Edit areas that do not notify') : t('zones.edit_zones_label', 'Edit motion zones')) + '" tabindex="-1">' +
+    '<div class="ze-win" role="dialog" aria-modal="true" aria-label="' + esc(AI ? t('zones.edit_ai_areas_label', 'Edit areas AI ignores') : Q ? t('zones.edit_areas_label', 'Edit areas that do not notify') : t('zones.edit_zones_label', 'Edit motion zones')) + '" tabindex="-1">' +
       '<div class="ze-head">' +
-        '<h2 class="ze-title">' + (Q ? t('zones.areas_no_notify', 'Areas that don\'t notify') : t('zones.zones_title', 'Zones')) + ' <span class="muted">' + esc(c0.name) + '</span></h2>' +
-        '<span class="ze-lamp" data-lamp>' + t('zones.lamp_quiet', 'Quiet') + '</span>' +
-        '<div class="ze-seg" role="group" aria-label="' + esc(t('zones.new_type_label', 'New zone type')) + '"' + (Q ? ' hidden' : '') + '>' +
+        '<h2 class="ze-title">' + (AI ? t('zones.areas_ai_ignores', 'Areas AI ignores') : Q ? t('zones.areas_no_notify', 'Areas that don\'t notify') : t('zones.zones_title', 'Zones')) + ' <span class="muted">' + esc(c0.name) + '</span></h2>' +
+        '<span class="ze-lamp" data-lamp>' + (AI ? t('zones.lamp_ai', 'AI') : t('zones.lamp_quiet', 'Quiet')) + '</span>' +
+        '<div class="ze-seg" role="group" aria-label="' + esc(t('zones.new_type_label', 'New zone type')) + '"' + (AREA_MODE ? ' hidden' : '') + '>' +
           '<button type="button" data-type="detect" aria-pressed="true" title="' + esc(t('zones.detect_title', 'Motion counts only inside detect zones (if there are any)')) + '">' + t('zones.detect_zone', 'Detect zone') + '</button>' +
           '<button type="button" data-type="ignore" aria-pressed="false" title="' + esc(t('zones.ignore_title', 'Motion inside an ignore zone never counts')) + '">' + t('zones.ignore_zone', 'Ignore zone') + '</button>' +
           '<button type="button" data-type="area" aria-pressed="false" title="' + esc(t('zones.area_title', 'A named area: alerts when someone stays inside too long (loitering). Needs AI.')) + '">' + t('zones.alert_area', 'Alert area') + '</button>' +
@@ -93,7 +96,7 @@ export async function openZoneEditor(id, opts) {
         '<div class="ze-hist"><button type="button" class="btn" data-undo title="' + esc(t('zones.undo_title', 'Undo (Ctrl+Z)')) + '">' + t('zones.undo', 'Undo') + '</button><button type="button" class="btn" data-redo title="' + esc(t('zones.redo_title', 'Redo (Ctrl+Shift+Z)')) + '">' + t('zones.redo', 'Redo') + '</button></div>' +
         '<span class="ze-sp"></span>' +
         '<span class="ze-acts"><button type="button" class="btn" data-zcancel>' + t('zones.cancel', 'Cancel') + '</button>' +
-        '<button type="button" class="primary" data-zsave>' + (Q ? t('zones.save_areas', 'Save areas') : t('zones.save_zones', 'Save zones')) + '</button></span>' +
+        '<button type="button" class="primary" data-zsave>' + (AI ? t('zones.save_ai_areas', 'Save areas') : Q ? t('zones.save_areas', 'Save areas') : t('zones.save_zones', 'Save zones')) + '</button></span>' +
       '</div>' +
       '<div class="ze-confirm" data-confirm hidden><span>' + t('zones.discard_q', 'Discard your changes to the zones?') + '</span><button type="button" class="btn" data-keep>' + t('zones.keep_editing', 'Keep editing') + '</button><button type="button" class="btn danger" data-discard>' + t('zones.discard', 'Discard') + '</button></div>' +
       '<div class="ze-err" data-err hidden></div>' +
@@ -149,7 +152,7 @@ export async function openZoneEditor(id, opts) {
     saveBtn.disabled = !dirty() || saving;
     undoBtn.disabled = hi <= 0; redoBtn.disabled = hi >= hist.length - 1;
   }
-  const TNAME = { detect: t('zones.detect', 'Detect'), ignore: Q ? t('zones.no_notification', 'No notification') : t('zones.ignore', 'Ignore'), area: t('zones.area', 'Area'), line: t('zones.line', 'Line') };
+  const TNAME = { detect: t('zones.detect', 'Detect'), ignore: AI ? t('zones.ai_ignored', 'AI ignored') : Q ? t('zones.no_notification', 'No notification') : t('zones.ignore', 'Ignore'), area: t('zones.area', 'Area'), line: t('zones.line', 'Line') };
   const isNamed = (z) => z.t === 'area' || z.t === 'line';
   const isPts = (z) => z.k === 'p' || z.k === 'l';          // corner / vertex list (polygon or line)
   const minPts = (z) => (z.k === 'l' ? 2 : 3);
@@ -176,7 +179,8 @@ export async function openZoneEditor(id, opts) {
       : effTool() === 'poly'
         ? t('zones.click_add_points', 'Click on the picture to add points of a {what} polygon; double-click, Enter or the first point closes it. Esc cancels, Backspace removes the last point.', { what })
         : t('zones.drag_draw', 'Drag on the picture to draw a {what}.', { what });
-    if (Q) $q('[data-hintdraw]').textContent = (effTool() === 'poly' ? t('zones.click_add_corners', 'Click on the picture to add the corners of an area; double-click, Enter or the first point closes it.') : t('zones.drag_draw_area', 'Drag on the picture to draw an area.')) + t('zones.things_note', " Things here are still detected, recorded and searchable. They just don't send a notification.");
+    if (AI) $q('[data-hintdraw]').textContent = (effTool() === 'poly' ? t('zones.click_add_corners', 'Click on the picture to add the corners of an area; double-click, Enter or the first point closes it.') : t('zones.drag_draw_area', 'Drag on the picture to draw an area.')) + t('zones.ai_things_note', ' AI ignores what it sees here: no alert, no label and no box in AI Review. It is still recorded and searchable; to keep motion here from starting events, add an Ignore zone under Motion.');
+    else if (Q) $q('[data-hintdraw]').textContent = (effTool() === 'poly' ? t('zones.click_add_corners', 'Click on the picture to add the corners of an area; double-click, Enter or the first point closes it.') : t('zones.drag_draw_area', 'Drag on the picture to draw an area.')) + t('zones.things_note', " Things here are still detected, recorded and searchable. They just don't send a notification.");
     polybar.hidden = !poly;
     if (poly) {
       const min = poly.t === 'line' ? 2 : 3;
@@ -438,7 +442,7 @@ export async function openZoneEditor(id, opts) {
 
   function renderList() {
     if (!zones.length) {
-      list.innerHTML = '<li class="ze-empty">' + (Q ? t('zones.no_areas_yet', 'No areas yet: every detected object can notify. Draw on the picture to add one.') : t('zones.no_zones', 'No zones: the whole picture counts. Draw on the picture to add one.')) + '</li>';
+      list.innerHTML = '<li class="ze-empty">' + (AI ? t('zones.no_ai_areas_yet', 'No areas yet: AI looks at the whole picture. Draw on the picture to add one.') : Q ? t('zones.no_areas_yet', 'No areas yet: every detected object can notify. Draw on the picture to add one.') : t('zones.no_zones', 'No zones: the whole picture counts. Draw on the picture to add one.')) + '</li>';
       return;
     }
     const row = (z, i) =>
@@ -689,14 +693,14 @@ export async function openZoneEditor(id, opts) {
     const named = zones.filter(isNamed).map(z => ({
       name: z.name.trim(), kind: z.t, points: z.pts.map(q => [clamp(r4(q[0]), 0, 1), clamp(r4(q[1]), 0, 1)]), enabled: !!z.enabled, labels: z.labels.slice(),
       seconds: Math.max(1, Math.min(3600, Math.round(+z.seconds) || 30)), direction: z.direction || 'both', alert: !!z.alert, record: !!z.record, ignore_parked: z.ignore_parked !== false, schedule: (z.schedule || '').trim() || null }));
-    // (A rectangle drawn for a quiet area is saved as a four-corner polygon.)
-    const quiet = () => polys('ignore').concat(rects('ignore').map(r => ({ points: [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(q => [r4(q[0]), r4(q[1])]) })));
-    const body = Q ? { alert_ignore_polys: quiet() } : { zones: rects('detect'), ignore_zones: rects('ignore'), zone_polys: polys('detect'), ignore_polys: polys('ignore'), named_zones: named };
+    // (A rectangle drawn for an area is saved as a four-corner polygon.)
+    const areaPolys = () => polys('ignore').concat(rects('ignore').map(r => ({ points: [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]].map(q => [r4(q[0]), r4(q[1])]) })));
+    const body = AI ? { ai_ignore_polys: areaPolys() } : Q ? { alert_ignore_polys: areaPolys() } : { zones: rects('detect'), ignore_zones: rects('ignore'), zone_polys: polys('detect'), ignore_polys: polys('ignore'), named_zones: named };
     saving = true; saveBtn.textContent = t('zones.saving', 'Saving...'); status();
     try {
       await api('/api/cameras/' + id, { method: 'PUT', json: body });
     } catch (e) {
-      saving = false; saveBtn.textContent = Q ? t('zones.save_areas', 'Save areas') : t('zones.save_zones', 'Save zones'); status();
+      saving = false; saveBtn.textContent = AI ? t('zones.save_ai_areas', 'Save areas') : Q ? t('zones.save_areas', 'Save areas') : t('zones.save_zones', 'Save zones'); status();
       let m = e.body || e.message; try { const j = JSON.parse(m); if (j && j.error) m = j.error; } catch (x) { /* plain */ }
       showErr(m); return;
     }
@@ -704,7 +708,7 @@ export async function openZoneEditor(id, opts) {
     try { await refreshCameras(); } catch (e) { /* next poll */ }
     const cam = camFromId(id) || Object.assign({}, c0, body);
     saved = key();
-    toast(Q ? t('zones.toast_saved_areas_no_notify', 'Saved areas that don\'\'t notify for {name}', { name: cam.name || c0.name }) : t('zones.toast_saved_zones', 'Saved zones for {name}', { name: cam.name || c0.name }), { kind: 'ok' });
+    toast(AI ? t('zones.toast_saved_ai_areas', 'Saved areas AI ignores for {name}', { name: cam.name || c0.name }) : Q ? t('zones.toast_saved_areas_no_notify', 'Saved areas that don\'\'t notify for {name}', { name: cam.name || c0.name }) : t('zones.toast_saved_zones', 'Saved zones for {name}', { name: cam.name || c0.name }), { kind: 'ok' });
     if (opts.onSaved) { try { opts.onSaved(cam); } catch (e) { /* the opener went away */ } }
     close();
   }

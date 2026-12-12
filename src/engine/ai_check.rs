@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::ai::Detection;
+use crate::config::ZonePoly;
 
 /// Detections down to this score are kept for AI review (near misses), even
 /// though only those over the camera's minimum count.
@@ -208,6 +209,13 @@ fn moved_on(before: &Detection, now: &Detection) -> bool {
 /// moving, in one of the `earlier` checks (the two before it).
 pub(super) fn strict_confirmed<'a>(now: &'a [Detection], earlier: &[&[Detection]]) -> Vec<&'a Detection> {
     now.iter().filter(|d| earlier.iter().any(|e| e.iter().any(|p| moved_on(p, d)))).collect()
+}
+
+/// Areas AI ignores: a detection whose box centre is inside one of them is
+/// dropped before it can confirm, label or alert. Boxes that only overlap an
+/// area but are centred outside (a real person walking past its edge) stay.
+pub(super) fn ai_ignored(areas: &[ZonePoly], d: &Detection) -> bool {
+    !areas.is_empty() && areas.iter().any(|p| p.contains(f64::from(d.x + d.w / 2.0), f64::from(d.y + d.h / 2.0)))
 }
 
 /// Per-camera AI progress for the event in progress.
@@ -440,6 +448,8 @@ pub(super) fn maybe_check(engine: &Engine, cfg: &CameraConfig, state: &mut AiSta
     };
     match engine.ai_detect(jpeg, min_score.min(REVIEW_FLOOR)) {
         Ok(d) => {
+            // Areas AI ignores: a box whose centre is inside one never counts.
+            let d: Vec<Detection> = if cfg.ai_ignore_polys.is_empty() { d } else { d.into_iter().filter(|x| !ai_ignored(&cfg.ai_ignore_polys, x)).collect() };
             // Objects that have not moved for minutes (a parked car) do not count.
             // Every sighting, also the unsure ones, keeps the memory of where
             // things sit: a car across the street scored 0.3-0.5 in most
@@ -660,6 +670,22 @@ mod tests {
         // The camera's own report (no box) is never parked.
         let own = Detection { label: "person".into(), score: 1.0, x: 0.0, y: 0.0, w: 0.0, h: 0.0 };
         assert!(!p.seen(&own, t0 + std::time::Duration::from_secs(5000)));
+    }
+
+    #[test]
+    fn areas_ai_ignores_drop_boxes_by_centre_only() {
+        let area = ZonePoly { points: vec![[0.2, 0.2], [0.6, 0.2], [0.6, 0.6], [0.2, 0.6]] };
+        let d = |x: f32, y: f32| Detection { label: "person".into(), score: 0.8, x, y, w: 0.1, h: 0.2 };
+        // Centre inside: ignored (a lawn ornament taken for a person).
+        assert!(ai_ignored(std::slice::from_ref(&area), &d(0.30, 0.30)));
+        // Centre outside, even with a corner overlapping the area: kept (someone walking past).
+        assert!(!ai_ignored(std::slice::from_ref(&area), &d(0.58, 0.30)));
+        assert!(!ai_ignored(std::slice::from_ref(&area), &d(0.05, 0.05)));
+        // No areas: nothing is ignored.
+        assert!(!ai_ignored(&[], &d(0.30, 0.30)));
+        // Two areas: either one ignores it.
+        let two = [area.clone(), ZonePoly { points: vec![[0.0, 0.0], [0.1, 0.0], [0.1, 0.1]] }];
+        assert!(ai_ignored(&two, &d(0.30, 0.30)));
     }
 
     #[test]

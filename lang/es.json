@@ -6666,6 +6666,10 @@
 "a cualquier hora",
 "aef94486"
 ],
+"cameras.areas_ai_ignores": [
+"Areas AI ignores",
+"2428ef06"
+],
 "cameras.areas_no_notify": [
 "Zonas que no notifican",
 "20703c31"
@@ -7041,6 +7045,10 @@
 "cameras.doorbell_always": [
 "Los timbres, sonidos y paquetes siempre notifican. Los demás objetos se siguen detectando, grabando y se pueden buscar; solo que no envían notificación.",
 "89b53179"
+],
+"cameras.draw_ai_areas": [
+"Draw areas",
+"54c56809"
 ],
 "cameras.draw_areas": [
 "Dibujar zonas",
@@ -7494,6 +7502,10 @@
 "Movimiento: {alg} · {zones} · sensibilidad {level}",
 "b3b816af"
 ],
+"cameras.n_ai_ignore_areas": [
+"{n, plural, one {# area} other {# areas}} (AI sees nothing there)",
+"99c54f24"
+],
 "cameras.n_cameras": [
 "{n, plural, one {# cámara} many {# cámaras} other {# cámaras}}",
 "8ecf0290"
@@ -7653,6 +7665,10 @@
 "cameras.none": [
 "Ninguno.",
 "e2e3244f"
+],
+"cameras.none_ai_ignored": [
+"None: AI looks at the whole picture.",
+"bcfcc568"
 ],
 "cameras.none_lc": [
 "ninguno",
@@ -8701,6 +8717,10 @@
 "cameras.the_usual_one": [
 "el habitual",
 "3d5757de"
+],
+"cameras.things_here_ai_ignored": [
+"AI ignores anything it detects here: no alert, no label, and no box in AI Review. It is still recorded and shown in Events. To keep motion here from starting events, add an Ignore zone under Motion.",
+"0611e56d"
 ],
 "cameras.things_here_detected": [
 "Lo que haya aquí se sigue detectando, grabando y se puede buscar. Solo que no envía notificación.",
@@ -11401,6 +11421,10 @@
 "help.bookmarks_title": [
 "Marcadores en la línea de tiempo",
 "72385a6b"
+],
+"help.camera_ai_areas_ai_ignores": [
+"<b>Areas AI ignores</b>: draw one around something AI keeps taking for a person or a car (a lawn ornament). A detection whose box centre is inside is dropped before it can confirm, label or alert, so it does not appear in AI Review either; recording and Events are unchanged. This stops AI, not motion: to keep motion there from starting events, also draw an Ignore zone under Motion, and note that named alert zones and the playback AI track still see everything.",
+"77624dbe"
 ],
 "help.camera_ai_camera_s_own": [
 "<b>La detección propia de la cámara necesita que la IA coincida</b> (desactivado salvo que lo actives): cuando la propia cámara informa de una persona, un vehículo o un animal, alerta solo si la IA también ve uno; la IA sigue mirando mientras la cámara informa. Si la IA no puede mirar, vale lo que dice la cámara. Las pulsaciones del timbre, los sonidos y los paquetes siempre cuentan. La revisión de la IA dice «la propia cámara informó de ..., pero la IA no vio ninguno».",
@@ -18798,6 +18822,14 @@
 "s",
 "f60c4582"
 ],
+"zones.ai_ignored": [
+"AI ignored",
+"0eeb410d"
+],
+"zones.ai_things_note": [
+" AI ignores what it sees here: no alert, no label and no box in AI Review. It is still recorded and searchable; to keep motion here from starting events, add an Ignore zone under Motion.",
+"cc773219"
+],
 "zones.alert_area": [
 "Zona de alerta",
 "25f608e6"
@@ -18825,6 +18857,10 @@
 "zones.area_title": [
 "Una zona con nombre: avisa cuando alguien se queda dentro demasiado tiempo (merodeo). Necesita IA.",
 "0dfcca6a"
+],
+"zones.areas_ai_ignores": [
+"Areas AI ignores",
+"2428ef06"
 ],
 "zones.areas_no_notify": [
 "Zonas que no notifican",
@@ -18922,6 +18958,10 @@
 "Arrastra en la imagen para dibujar una línea. La flecha muestra qué sentido cuenta como entrada.",
 "e063cc26"
 ],
+"zones.edit_ai_areas_label": [
+"Edit areas AI ignores",
+"624dd098"
+],
 "zones.edit_areas_label": [
 "Editar zonas que no notifican",
 "75e710e1"
@@ -18969,6 +19009,10 @@
 "zones.keep_editing": [
 "Seguir editando",
 "d233d38c"
+],
+"zones.lamp_ai": [
+"AI",
+"23d5135f"
 ],
 "zones.lamp_motion_now": [
 "Movimiento ahora",
@@ -19041,6 +19085,10 @@
 "zones.new_type_label": [
 "Tipo de zona nueva",
 "728be193"
+],
+"zones.no_ai_areas_yet": [
+"No areas yet: AI looks at the whole picture. Draw on the picture to add one.",
+"aaa554db"
 ],
 "zones.no_areas_yet": [
 "Aún no hay zonas: cualquier objeto detectado puede notificar. Dibuja en la imagen para añadir una.",
@@ -19126,6 +19174,10 @@
 "Las zonas de una cámara de otro servidor se editan en ese servidor",
 "5a6622fc"
 ],
+"zones.save_ai_areas": [
+"Save areas",
+"a1528626"
+],
 "zones.save_areas": [
 "Guardar zonas",
 "a1528626"
@@ -19185,6 +19237,10 @@
 "zones.time_window": [
 "«{n}»: escribe la franja horaria como 22:00-06:00.",
 "f90eb4fa"
+],
+"zones.toast_saved_ai_areas": [
+"Saved areas AI ignores for {name}",
+"b6eec29d"
 ],
 "zones.toast_saved_areas_no_notify": [
 "Zonas que no notifican guardadas para {name}",

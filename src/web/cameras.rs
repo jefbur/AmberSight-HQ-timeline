@@ -143,6 +143,8 @@ pub(super) async fn list_cameras(
             // Polygon zones (rectangles above are the simple kind).
             v["zone_polys"] = serde_json::json!(cfg.zone_polys);
             v["ignore_polys"] = serde_json::json!(cfg.ignore_polys);
+            // Areas AI ignores (the AI tab's drawn areas).
+            v["ai_ignore_polys"] = serde_json::json!(cfg.ai_ignore_polys);
             // Named zones (loitering areas, crossing lines) and which areas have someone loitering now.
             v["named_zones"] = serde_json::json!(cfg.named_zones);
             v["zones_occupied"] = serde_json::json!(st.zones_occupied);
@@ -511,6 +513,11 @@ fn check_camera_fields(cam: &crate::config::CameraConfig) -> Result<(), String> 
     {
         return Err(format!("Areas that don't notify: up to {} areas, each with 3 or more corners inside the picture", crate::config::MAX_ALERT_IGNORE_AREAS));
     }
+    if cam.ai_ignore_polys.len() > crate::config::MAX_ALERT_IGNORE_AREAS
+        || cam.ai_ignore_polys.iter().any(|p| p.points.len() < 3 || p.points.len() > 64 || p.points.iter().any(|q| !(0.0..=1.0).contains(&q[0]) || !(0.0..=1.0).contains(&q[1])))
+    {
+        return Err(format!("Areas AI ignores: up to {} areas, each with 3 or more corners inside the picture", crate::config::MAX_ALERT_IGNORE_AREAS));
+    }
     let names = crate::sound::labels::names();
     if let Some(bad) = cam.audio_sounds.iter().find(|s| !names.contains(&s.trim().to_lowercase().as_str())) {
         return Err(format!("Unknown sound '{bad}' (known: {})", names.join(", ")));
@@ -857,6 +864,7 @@ pub(super) const OPERATOR_CAMERA_FIELDS: &[&str] = &[
     "ai_strict",
     "ai_hide_unconfirmed",
     "ai_confirm_camera",
+    "ai_ignore_polys",
 ];
 
 /// The settings an edit from `cur` to `new` changes outside what an operator
@@ -898,6 +906,7 @@ pub(super) fn setting_words(field: &str) -> &'static str {
         "ai" => "AI on or off",
         "ai_labels" => "AI objects",
         "ai_min_score" => "AI confidence",
+        "ai_ignore_polys" => "areas AI ignores",
         _ => "AI confirmation",
     }
 }
