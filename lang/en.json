@@ -6661,6 +6661,10 @@
 "any time",
 "aef94486"
 ],
+"cameras.areas_ai_ignores": [
+"Areas AI ignores",
+"2428ef06"
+],
 "cameras.areas_no_notify": [
 "Areas that don't notify",
 "20703c31"
@@ -7036,6 +7040,10 @@
 "cameras.doorbell_always": [
 "Doorbell presses, sounds and packages always notify. Other objects are still detected, recorded and searchable; they just don't send a notification.",
 "89b53179"
+],
+"cameras.draw_ai_areas": [
+"Draw areas",
+"54c56809"
 ],
 "cameras.draw_areas": [
 "Draw areas",
@@ -7489,6 +7497,10 @@
 "Motion: {alg} · {zones} · sensitivity {level}",
 "b3b816af"
 ],
+"cameras.n_ai_ignore_areas": [
+"{n, plural, one {# area} other {# areas}} (AI sees nothing there)",
+"99c54f24"
+],
 "cameras.n_cameras": [
 "{n, plural, one {# camera} other {# cameras}}",
 "8ecf0290"
@@ -7648,6 +7660,10 @@
 "cameras.none": [
 "None.",
 "e2e3244f"
+],
+"cameras.none_ai_ignored": [
+"None: AI looks at the whole picture.",
+"bcfcc568"
 ],
 "cameras.none_lc": [
 "none",
@@ -8696,6 +8712,10 @@
 "cameras.the_usual_one": [
 "the usual one",
 "3d5757de"
+],
+"cameras.things_here_ai_ignored": [
+"AI ignores anything it detects here: no alert, no label, and no box in AI Review. It is still recorded and shown in Events. To keep motion here from starting events, add an Ignore zone under Motion.",
+"0611e56d"
 ],
 "cameras.things_here_detected": [
 "Things here are still detected, recorded and searchable. They just don't send a notification.",
@@ -11388,6 +11408,10 @@
 "help.bookmarks_title": [
 "Bookmarks on the timeline",
 "72385a6b"
+],
+"help.camera_ai_areas_ai_ignores": [
+"<b>Areas AI ignores</b>: draw one around something AI keeps taking for a person or a car (a lawn ornament). A detection whose box centre is inside is dropped before it can confirm, label or alert, so it does not appear in AI Review either; recording and Events are unchanged. This stops AI, not motion: to keep motion there from starting events, also draw an Ignore zone under Motion, and note that named alert zones and the playback AI track still see everything.",
+"77624dbe"
 ],
 "help.camera_ai_camera_s_own": [
 "<b>Camera's own detection needs AI to agree</b> (off unless you turn it on): when the camera itself reports a person, vehicle or animal, it alerts only if AI sees one too; AI keeps looking while the camera reports. If AI cannot look, the camera's word counts. Doorbell presses, sounds and packages always count. The AI review says “the camera itself reported ..., but AI did not see one”.",
@@ -18725,6 +18749,14 @@
 "s",
 "f60c4582"
 ],
+"zones.ai_ignored": [
+"AI ignored",
+"0eeb410d"
+],
+"zones.ai_things_note": [
+" AI ignores what it sees here: no alert, no label and no box in AI Review. It is still recorded and searchable; to keep motion here from starting events, add an Ignore zone under Motion.",
+"cc773219"
+],
 "zones.alert_area": [
 "Alert area",
 "25f608e6"
@@ -18752,6 +18784,10 @@
 "zones.area_title": [
 "A named area: alerts when someone stays inside too long (loitering). Needs AI.",
 "0dfcca6a"
+],
+"zones.areas_ai_ignores": [
+"Areas AI ignores",
+"2428ef06"
 ],
 "zones.areas_no_notify": [
 "Areas that don't notify",
@@ -18849,6 +18885,10 @@
 "Drag on the picture to draw a line. The arrow shows which way counts as in.",
 "e063cc26"
 ],
+"zones.edit_ai_areas_label": [
+"Edit areas AI ignores",
+"624dd098"
+],
 "zones.edit_areas_label": [
 "Edit areas that do not notify",
 "75e710e1"
@@ -18896,6 +18936,10 @@
 "zones.keep_editing": [
 "Keep editing",
 "d233d38c"
+],
+"zones.lamp_ai": [
+"AI",
+"23d5135f"
 ],
 "zones.lamp_motion_now": [
 "Motion now",
@@ -18968,6 +19012,10 @@
 "zones.new_type_label": [
 "New zone type",
 "728be193"
+],
+"zones.no_ai_areas_yet": [
+"No areas yet: AI looks at the whole picture. Draw on the picture to add one.",
+"aaa554db"
 ],
 "zones.no_areas_yet": [
 "No areas yet: every detected object can notify. Draw on the picture to add one.",
@@ -19053,6 +19101,10 @@
 "Zones of a camera on another server are edited on that server",
 "5a6622fc"
 ],
+"zones.save_ai_areas": [
+"Save areas",
+"a1528626"
+],
 "zones.save_areas": [
 "Save areas",
 "a1528626"
@@ -19112,6 +19164,10 @@
 "zones.time_window": [
 "\"{n}\": write the time window like 22:00-06:00.",
 "f90eb4fa"
+],
+"zones.toast_saved_ai_areas": [
+"Saved areas AI ignores for {name}",
+"b6eec29d"
 ],
 "zones.toast_saved_areas_no_notify": [
 "Saved areas that don''t notify for {name}",

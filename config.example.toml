@@ -482,6 +482,12 @@ post_roll = 10          # seconds of footage after the trigger
 # # recording, search and MQTT are not affected. Same corner points as zones.
 # # [[cameras.alert_ignore_polys]]
 # # points = [[0.0, 0.7], [1.0, 0.7], [1.0, 1.0], [0.0, 1.0]]
+#
+# # Areas AI ignores (a lawn ornament it keeps taking for a person): a detection
+# # whose box centre is inside one never confirms, labels or alerts. Recording,
+# # events and search are not affected. Same corner points as zones.
+# # [[cameras.ai_ignore_polys]]
+# # points = [[0.0, 0.0], [0.3, 0.0], [0.3, 0.3], [0.0, 0.3]]
 
 # # Motion zones: rectangles in normalized coordinates (0.0..1.0 of the frame).
 # # If any [[cameras.zones]] entries exist, only motion inside them counts.

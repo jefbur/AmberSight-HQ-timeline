@@ -843,6 +843,12 @@ pub struct CameraConfig {
     /// (a camera looking straight down, someone lying on a sofa).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ai_confirm_camera: Option<bool>,
+    /// Areas AI ignores: a detection whose box centre is inside one of them is
+    /// dropped before it can confirm, label or alert (a lawn ornament the AI
+    /// keeps taking for a person). Recording, events and search are not
+    /// affected; named zones and the playback track still see everything.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ai_ignore_polys: Vec<ZonePoly>,
     /// Package detection after someone has been at the door (doorbells).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub packages: Option<bool>,
@@ -3053,6 +3059,18 @@ mod tests {
         assert_eq!(cam("uid = \"FROMCONF000000002\"", "baichuan://192.0.2.9").battery_uid().as_deref(), Some("FROMCONF000000002"));
         assert_eq!(cam("", "baichuan://192.0.2.9").battery_uid(), None);
         assert_eq!(cam("", "rtsp://192.0.2.9/x?uid=NOTBATTERY").battery_uid(), None);
+    }
+
+    #[test]
+    fn areas_ai_ignores_round_trip() {
+        let c: super::CameraConfig = toml::from_str("name = \"c\"\nurl = \"rtsp://192.0.2.9/x\"\n[[ai_ignore_polys]]\npoints = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.4]]").unwrap();
+        assert_eq!(c.ai_ignore_polys.len(), 1);
+        let text = toml::to_string(&c).unwrap();
+        let back: super::CameraConfig = toml::from_str(&text).unwrap();
+        assert_eq!(back.ai_ignore_polys, c.ai_ignore_polys);
+        // Empty stays out of the config text.
+        let none: super::CameraConfig = toml::from_str("name = \"c\"\nurl = \"rtsp://192.0.2.9/x\"").unwrap();
+        assert!(!toml::to_string(&none).unwrap().contains("ai_ignore_polys"));
     }
 
     #[test]

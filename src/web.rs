@@ -2044,6 +2044,8 @@ async fn list_cameras(
             // Polygon zones (rectangles above are the simple kind).
             v["zone_polys"] = serde_json::json!(cfg.zone_polys);
             v["ignore_polys"] = serde_json::json!(cfg.ignore_polys);
+            // Areas AI ignores (the AI tab's drawn areas).
+            v["ai_ignore_polys"] = serde_json::json!(cfg.ai_ignore_polys);
             // Named zones (loitering areas, crossing lines) and which areas have someone loitering now.
             v["named_zones"] = serde_json::json!(cfg.named_zones);
             v["zones_occupied"] = serde_json::json!(st.zones_occupied);
@@ -2412,6 +2414,11 @@ fn check_camera_fields(cam: &crate::config::CameraConfig) -> Result<(), String> 
     {
         return Err(format!("Areas that don't notify: up to {} areas, each with 3 or more corners inside the picture", crate::config::MAX_ALERT_IGNORE_AREAS));
     }
+    if cam.ai_ignore_polys.len() > crate::config::MAX_ALERT_IGNORE_AREAS
+        || cam.ai_ignore_polys.iter().any(|p| p.points.len() < 3 || p.points.len() > 64 || p.points.iter().any(|q| !(0.0..=1.0).contains(&q[0]) || !(0.0..=1.0).contains(&q[1])))
+    {
+        return Err(format!("Areas AI ignores: up to {} areas, each with 3 or more corners inside the picture", crate::config::MAX_ALERT_IGNORE_AREAS));
+    }
     let names = crate::sound::labels::names();
     if let Some(bad) = cam.audio_sounds.iter().find(|s| !names.contains(&s.trim().to_lowercase().as_str())) {
         return Err(format!("Unknown sound '{bad}' (known: {})", names.join(", ")));
@@ -2758,6 +2765,7 @@ const OPERATOR_CAMERA_FIELDS: &[&str] = &[
     "ai_strict",
     "ai_hide_unconfirmed",
     "ai_confirm_camera",
+    "ai_ignore_polys",
 ];
 
 /// The settings an edit from `cur` to `new` changes outside what an operator
@@ -2799,6 +2807,7 @@ fn setting_words(field: &str) -> &'static str {
         "ai" => "AI on or off",
         "ai_labels" => "AI objects",
         "ai_min_score" => "AI confidence",
+        "ai_ignore_polys" => "areas AI ignores",
         _ => "AI confirmation",
     }
 }
@@ -9894,6 +9903,7 @@ mod operator_tests {
         assert_eq!(words(&f(serde_json::json!({"min_object": 0.02, "contrast": 40, "motion": false}))), "motion sensitivity, motion detection on or off");
         assert_eq!(words(&f(serde_json::json!({"ai_strict": true, "ai_hide_unconfirmed": true}))), "AI confirmation");
         assert_eq!(words(&f(serde_json::json!({"alert_ignore_polys": [{"points": [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]]}]}))), "areas that don't notify");
+        assert_eq!(words(&f(serde_json::json!({"ai_ignore_polys": [{"points": [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]]}]}))), "areas AI ignores");
         // Every field an operator may change has words of its own (not the catch-all) unless it is AI.
         for k in super::OPERATOR_CAMERA_FIELDS {
             assert!(super::setting_words(k) != "AI confirmation" || k.starts_with("ai_"), "{k}");
@@ -10170,6 +10180,14 @@ mod operator_tests {
         let (s, b) = call("ann", serde_json::json!({ "alert_ignore_polys": areas }).to_string()).await;
         assert_eq!(s, StatusCode::OK, "{b}");
         assert_eq!(e.camera(0).unwrap().cfg.read().unwrap().alert_ignore_polys.len(), crate::config::MAX_ALERT_IGNORE_AREAS - 1);
+        // Areas AI ignores save the same way, and bad corners are refused.
+        let ai_areas = vec![serde_json::json!({ "points": [[0.1, 0.1], [0.3, 0.1], [0.3, 0.3]] })];
+        let (s, b) = call("ann", serde_json::json!({ "ai_ignore_polys": ai_areas }).to_string()).await;
+        assert_eq!(s, StatusCode::OK, "{b}");
+        assert_eq!(e.camera(0).unwrap().cfg.read().unwrap().ai_ignore_polys.len(), 1);
+        let (s, b) = call("ann", serde_json::json!({ "ai_ignore_polys": [{ "points": [[0.1, 0.1], [0.3, 0.1]] }] }).to_string()).await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{b}");
+        assert!(b.contains("Areas AI ignores"), "{b}");
         // An operator's save from an old page: the old fields are dropped, the zones saved.
         zones.remove(0);
         let body = serde_json::json!({ "ignore_zones": zones, "mask_mode": "recording", "share_unmasked": true }).to_string();

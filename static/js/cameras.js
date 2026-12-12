@@ -641,6 +641,14 @@ function quietAreasHtml(c) {
     '<div class="hint">' + t('cameras.things_here_detected', "Things here are still detected, recorded and searchable. They just don't send a notification.") + '</div>';
 }
 const quietSummary = (n) => (n ? t('cameras.n_quiet_areas', '{n, plural, one {# area} other {# areas}} (nothing seen only there sends a notification)', { n }) : t('cameras.none_notify', 'None: every object it detects can notify.'));
+// "Areas AI ignores": drawn with the zone editor's AI mode. Saved by the editor itself.
+function aiIgnoreAreasHtml(c) {
+  const n = (c.ai_ignore_polys || []).length;
+  return '<div class="cs-f"><span>' + t('cameras.areas_ai_ignores', 'Areas AI ignores') + '</span><div class="cs-zones"><span data-aisum>' + aiIgnoreSummary(n) + '</span>' +
+    (c.id == null || c.remote ? '<span class="muted"> ' + t('cameras.save_camera_first_areas', 'Save the camera first to draw areas.') + '</span>' : ' <button type="button" class="btn" data-aiedit>' + t('cameras.draw_ai_areas', 'Draw areas') + '</button>') + '</div></div>' +
+    '<div class="hint">' + t('cameras.things_here_ai_ignored', 'AI ignores anything it detects here: no alert, no label, and no box in AI Review. It is still recorded and shown in Events. To keep motion here from starting events, add an Ignore zone under Motion.') + '</div>';
+}
+const aiIgnoreSummary = (n) => (n ? t('cameras.n_ai_ignore_areas', '{n, plural, one {# area} other {# areas}} (AI sees nothing there)', { n }) : t('cameras.none_ai_ignored', 'None: AI looks at the whole picture.'));
 // Strangers: alert only for unknown faces and plates.
 function strangersHtml(c) {
   const s = c.strangers || {};
@@ -1275,6 +1283,7 @@ function sectionsOf(c, isNew, multi) {
       (isNew || multi || c.remote || OP ? '' : spotsHtml()),
       ovSel('ai_ignore_parked', t('cameras.ignore_unmoved','Ignore objects that have not moved'), [['1', t('cameras.yes_lc', 'yes')], ['0', t('cameras.no_lc', 'no')]], c.ai_ignore_parked == null ? null : c.ai_ignore_parked ? '1' : '0', ai.ignore_parked === false ? t('cameras.no_lc', 'no') : t('cameras.yes_lc', 'yes'),
         t('cameras.ignore_parked_hint', 'A car parked in view (or someone sitting still) for a few minutes no longer confirms every motion event; one that arrives or leaves still does. AI also remembers spots where the same kind of thing is seen event after event (a bush or a bin it takes for a person, a parked car): they stop alerting until they move or go.')) +
+      aiIgnoreAreasHtml(c) +
       ovSel('ai_strict', t('cameras.stricter_confirmation','Stricter confirmation'), [['1', t('cameras.on_lc', 'on')], ['0', t('cameras.off_lc', 'off')]], c.ai_strict == null ? null : c.ai_strict ? '1' : '0', ai.strict ? t('cameras.on_lc', 'on') : t('cameras.off_lc', 'off'),
         t('cameras.strict_hint', 'Alert only when AI sees the object in 2 of 3 looks in a row and it moved between them. Fewer false alerts; someone passing very quickly may be missed.')) +
       ovSel('ai_hide_unconfirmed', t('cameras.show_only_ai_events','Show only events AI confirms'), [['1', t('cameras.on_lc', 'on')], ['0', t('cameras.off_lc', 'off')]], c.ai_hide_unconfirmed == null ? null : c.ai_hide_unconfirmed ? '1' : '0', ai.hide_unconfirmed ? t('cameras.on_lc', 'on') : t('cameras.off_lc', 'off'),
@@ -1587,6 +1596,12 @@ function render(id, c, isNew, keepScroll, savedNote) {
   if (qb) qb.onclick = () => openZoneEditor(id, {
     mode: 'quiet', opener: qb,
     onSaved: (cam) => { const z = d.querySelector('[data-qsum]'); if (z) z.textContent = quietSummary((cam.alert_ignore_polys || []).length); },
+  });
+
+  const aib = d.querySelector('[data-aiedit]');
+  if (aib) aib.onclick = () => openZoneEditor(id, {
+    mode: 'ai', opener: aib,
+    onSaved: (cam) => { const z = d.querySelector('[data-aisum]'); if (z) z.textContent = aiIgnoreSummary((cam.ai_ignore_polys || []).length); },
   });
 
   // "Default" buttons clear an override; typing shows them again.
