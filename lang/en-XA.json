@@ -17458,6 +17458,26 @@
 "[Ûñdö ·]",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"[Hûmîdîtý {n}% ·]",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"[Çöûld ñöt réfréšh; šhöwîñg thé làšt réàdîñg. ·····]",
+"32a7506b"
+],
+"status.weather_station_time": [
+"[Štàtîöñ répört: {time} ··]",
+"25f8c252"
+],
+"status.weather_tip": [
+"[{temp} öûtdöörš ··]",
+"77e487cc"
+],
+"status.weather_updated": [
+"[Réàd àt {time} ·]",
+"2cc74269"
+],
 "status_page.add_drive": [
 "[Àdd à drîvé ör çhàñgé çàpš îñ {link}. ····]",
 "1765a366"

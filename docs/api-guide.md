@@ -968,7 +968,8 @@ camera's network address.
     "name": "nvr.tail1234.ts.net",
     "addresses": ["100.101.102.103", "fd7a:115c:a1e0::9"],
     "urls": ["https://100.101.102.103:8090", "https://[fd7a:115c:a1e0::9]:8090"]
-  }
+  },
+  "weather": null
 }
 ```
 
@@ -982,6 +983,13 @@ own certificate files, the name counts when the certificate lists it or a wildca
 The server finds its addresses on its own network interfaces, and the name in the HTTPS names
 or from `tailscale status` while Tailscale is running. On Docker it only sees them with host
 networking, or a Tailscale sidecar in kernel (TUN) mode. The demo account and wall displays always get null.
+
+`weather` is `null` unless `[weather] ecowitt_share` is configured. With an Ecowitt share it is
+`{"temperature": 31.8, "unit": "°F", "humidity": 85, "time": "Today 21:13", "updated_at":
+1797991959, "stale": false}` (`humidity`, `time` and `updated_at` are left out until known;
+`error` appears after a failed refresh, while the last reading stays with `stale: true`; a
+configured share with no successful reading yet has no `temperature`). The share code itself is
+never included.
 
 `checking_recordings` is true while AmberSight checks its recordings after a start (the web app
 shows a notice while it is, and playback and the timeline can be slow). `armed` is the global arm state ("shield"). `arming_until` is the epoch-seconds time an arm

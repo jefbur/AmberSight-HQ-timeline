@@ -32,6 +32,7 @@ export async function refreshStatus() {
     unreachable = false;
     syncShieldBtn();
     syncStartBanner(s);
+    syncWeather(s.weather);
     // (The health check takes a while on a big system: it fills the chip when
     // it comes, without holding up the status, or the start page waiting for it.)
     if (state.isAdmin && healthTick++ % 6 === 0) {
@@ -45,6 +46,31 @@ export async function refreshStatus() {
     unreachable = true;
     syncHealth();
   }
+}
+
+// Outdoor weather from the configured station (GET /api/status `weather`, null when off):
+// just the temperature beside the clock, with the details in its tooltip.
+function syncWeather(w) {
+  const el = $('weather');
+  if (!el) return;
+  if (!w || typeof w.temperature !== 'number' || !isFinite(w.temperature)) {
+    el.hidden = true;
+    el.textContent = '';
+    el.removeAttribute('title');
+    el.classList.remove('stale');
+    return;
+  }
+  const deg = w.temperature.toFixed(1) + (w.unit || '');
+  el.textContent = deg;
+  el.hidden = false;
+  el.classList.toggle('stale', !!w.stale);
+  const lines = [t('status.weather_tip', '{temp} outdoors', { temp: deg })];
+  if (w.humidity != null && isFinite(w.humidity)) lines.push(t('status.weather_humidity', 'Humidity {n}%', { n: Math.round(w.humidity) }));
+  if (w.time) lines.push(t('status.weather_station_time', 'Station report: {time}', { time: w.time }));
+  if (w.updated_at) lines.push(t('status.weather_updated', 'Read at {time}', { time: new Date(w.updated_at * 1000).toLocaleTimeString() }));
+  if (w.stale) lines.push(t('status.weather_stale', 'Could not refresh; showing the last reading.'));
+  el.title = lines.join('\n');
+  el.setAttribute('aria-label', lines.join(', '));
 }
 
 // "Just started" notice: while the server still works through its recordings after a start, playback

@@ -310,6 +310,8 @@ pub struct Engine {
     finalizing: Mutex<std::collections::HashMap<String, usize>>,
     /// Camera controls: what each camera has, lights on for a while, sirens (controls/).
     pub controls: crate::controls::Board,
+    /// Latest outdoor weather reading from the configured station (weather.rs).
+    pub weather: crate::weather::Weather,
 }
 
 /// A recording file being written into a camera's folder outside its worker
@@ -529,6 +531,7 @@ impl Engine {
             writers: Mutex::new(std::collections::HashMap::new()),
             finalizing: Mutex::new(std::collections::HashMap::new()),
             controls: crate::controls::Board::default(),
+            weather: crate::weather::Weather::default(),
         });
         let _ = engine.me.set(Arc::downgrade(&engine));
         engine.move_to_card();
@@ -655,6 +658,7 @@ impl Engine {
         }
         thread::spawn(move || segment_scan_loop(eng2));
         crate::stats::start(engine.clone());
+        crate::weather::start(engine.clone());
         crate::auth::attach_store(engine.db.clone());
         crate::account_http::start_account_requests(engine.clone());
         crate::backup::start(engine.clone());
@@ -735,6 +739,7 @@ impl Engine {
             writers: Mutex::new(std::collections::HashMap::new()),
             finalizing: Mutex::new(std::collections::HashMap::new()),
             controls: crate::controls::Board::default(),
+            weather: crate::weather::Weather::default(),
         })
     }
 

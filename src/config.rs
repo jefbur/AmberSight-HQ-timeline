@@ -2760,6 +2760,9 @@ pub struct Config {
     /// Find cameras: other subnets to scan, and the hourly new-camera check.
     #[serde(default, skip_serializing_if = "DiscoveryConfig::is_default")]
     pub discovery: DiscoveryConfig,
+    /// Outdoor weather from an Ecowitt weather station's share link (top status bar).
+    #[serde(default, skip_serializing_if = "crate::weather::WeatherConfig::is_default")]
+    pub weather: crate::weather::WeatherConfig,
     /// Logins Discovery tries on cameras it finds (kept like camera logins).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub discovery_logins: Vec<LoginPair>,

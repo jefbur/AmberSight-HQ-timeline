@@ -335,6 +335,7 @@ fn status_json(engine: &Arc<Engine>) -> serde_json::Value {
     let events = engine.total_events();
     // (A copy: the network lookups below never hold the shared config lock.)
     let server = engine.config.lock().unwrap().server.clone();
+    let weather = crate::weather::status_json(engine);
     serde_json::json!({
         "app": "AmberSight",
         "name": crate::links::own_name(engine),
@@ -355,6 +356,7 @@ fn status_json(engine: &Arc<Engine>) -> serde_json::Value {
         "ffmpeg": crate::ffmpeg_bin::status(),
         // The server's Tailscale address, for the app's remote access setup (null without one).
         "tailnet": crate::tailnet::status(&server),
+        "weather": weather,
     })
 }
 

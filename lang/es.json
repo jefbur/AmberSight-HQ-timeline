@@ -17458,6 +17458,26 @@
 "Deshacer",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Humedad {n}%",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"No se pudo actualizar; se muestra la última lectura.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Último envío de la estación: {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} en el exterior",
+"77e487cc"
+],
+"status.weather_updated": [
+"Leído a las {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Añade una unidad o cambia los límites en {link}.",
 "1765a366"

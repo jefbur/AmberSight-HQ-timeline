@@ -17458,6 +17458,26 @@
 "Ongedaan maken",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Luchtvochtigheid {n}%",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"Vernieuwen mislukt; de laatste meting wordt getoond.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Laatste meting van het station: {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} buiten",
+"77e487cc"
+],
+"status.weather_updated": [
+"Gelezen om {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Voeg een schijf toe of wijzig de limieten in {link}.",
 "1765a366"

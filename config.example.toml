@@ -74,6 +74,17 @@ port = 8090
 # rtp_ports = "51900-51999"  # UDP ports live video's RTCP comes back to (two per live view)
 # name = "Home NVR"      # the bridge's name in the Home app (default: the server's name)
 
+# WEATHER in the top status bar: an Ecowitt weather station's public share link
+# (in ecowitt.net, Share > copy the link), e.g.
+# https://www.ecowitt.net/home/share?authorize=M08PAW. The whole link or just
+# the authorize code works. The server reads the outdoor temperature from
+# Ecowitt every poll_secs seconds (default 120; 30..3600) and shows it beside the
+# clock, with humidity and update time in the tooltip. The share code stays on
+# this server. Off when left out.
+# [weather]
+# ecowitt_share = "M08PAW"
+# poll_secs = 120
+
 # HARDWARE DECODING for motion detection, for cameras whose own hwaccel is Auto
 # (Settings > System > Hardware; it applies at once, without a restart).
 # "auto": an NVIDIA card (NVDEC) first, then Intel Quick Sync (Gen12+ Intel; VAAPI

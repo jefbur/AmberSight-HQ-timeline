@@ -17457,6 +17457,26 @@
 "Undo",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Humidity {n}%",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"Could not refresh; showing the last reading.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Station report: {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} outdoors",
+"77e487cc"
+],
+"status.weather_updated": [
+"Read at {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Add a drive or change caps in {link}.",
 "1765a366"

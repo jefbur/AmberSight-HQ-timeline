@@ -17458,6 +17458,26 @@
 "Annuler",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Humidité {n} %",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"Échec de l’actualisation ; affichage de la dernière mesure.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Dernier relevé de la station : {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} à l’extérieur",
+"77e487cc"
+],
+"status.weather_updated": [
+"Lu à {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Ajoutez un disque ou modifiez les plafonds dans {link}.",
 "1765a366"

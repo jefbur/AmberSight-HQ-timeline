@@ -17458,6 +17458,26 @@
 "Cofnij",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Wilgotność {n}%",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"Nie udało się odświeżyć; wyświetlany jest ostatni odczyt.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Ostatni odczyt stacji: {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} na zewnątrz",
+"77e487cc"
+],
+"status.weather_updated": [
+"Odczytano o {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Dodaj dysk albo zmień limity w {link}.",
 "1765a366"

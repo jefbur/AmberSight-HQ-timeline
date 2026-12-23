@@ -110,6 +110,8 @@ nav button.active { color: var(--text); border-bottom-color: var(--accent); }
 .lamp.armed { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
 .lamp.shielded { background: var(--fault); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fault) 22%, transparent); }
 .clock { font-variant-numeric: tabular-nums; margin-left: var(--s1); }
+.weather { flex: none; font-variant-numeric: tabular-nums; }
+.weather.stale { opacity: .6; }
 .shieldbtn.armedbtn { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .lamp.arming { background: var(--motion); box-shadow: 0 0 0 3px color-mix(in srgb, var(--motion) 20%, transparent); animation: pulse 1.2s infinite; }
 .shieldbtn.armingbtn { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-soft); font-variant-numeric: tabular-nums; }

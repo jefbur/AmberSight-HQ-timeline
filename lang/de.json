@@ -17458,6 +17458,26 @@
 "Rückgängig",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Luftfeuchte {n}%",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"Aktualisierung fehlgeschlagen; es wird der letzte Messwert angezeigt.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Stationsmeldung: {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} draußen",
+"77e487cc"
+],
+"status.weather_updated": [
+"Gelesen um {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Füge ein Laufwerk hinzu oder ändere die Grenzen in {link}.",
 "1765a366"

@@ -17458,6 +17458,26 @@
 "Annulla",
 "71fd4acf"
 ],
+"status.weather_humidity": [
+"Umidità {n}%",
+"0aaaa93f"
+],
+"status.weather_stale": [
+"Aggiornamento non riuscito; viene mostrata l’ultima lettura.",
+"32a7506b"
+],
+"status.weather_station_time": [
+"Ultimo invio della stazione: {time}",
+"25f8c252"
+],
+"status.weather_tip": [
+"{temp} all’aperto",
+"77e487cc"
+],
+"status.weather_updated": [
+"Letto alle {time}",
+"2cc74269"
+],
 "status_page.add_drive": [
 "Aggiungi un disco o modifica i limiti in {link}.",
 "1765a366"

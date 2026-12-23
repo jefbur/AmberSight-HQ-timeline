@@ -899,6 +899,23 @@ Assistant and MQTT.
 - For a broker with TLS, use `mqtts://host:8883` as the broker URL; a broker with its own certificate authority also needs **CA certificate file** set to that authority's PEM file.
 - **Switching a camera off:** in Live, open a camera's menu and choose **Switch off...**: it records, detects and alerts nothing until you switch it on, and live view keeps working. Home Assistant can do the same only after you turn on **Let Home Assistant switch cameras off** in the MQTT card (off by default).
 
+### Weather in the status bar
+
+AmberSight can show the outdoor temperature from an Ecowitt weather station beside the clock at the
+top of the page. In ecowitt.net, open the station's **Share** settings and copy the public share
+link (it contains `?authorize=...`), then add this to `config.toml` and restart AmberSight:
+
+```toml
+[weather]
+ecowitt_share = "https://www.ecowitt.net/home/share?authorize=M08PAW"
+```
+
+The whole link or just the `authorize` code works. The server reads the station every 2 minutes
+(`poll_secs` changes that; 30 to 3600 seconds), shows the temperature in the station's own unit
+with one decimal, and puts humidity, the station's report time and the last read time in the
+tooltip. The share code is not sent to the browser. If a refresh fails, the last reading stays
+with a dimmed look and the tooltip says so.
+
 ---
 
 ## Text on the picture

@@ -81,6 +81,7 @@ mod netinfo;
 mod service;
 mod setup;
 mod stats;
+mod weather;
 mod telemetry;
 mod talk;
 mod ui_http;
